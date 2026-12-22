@@ -56,8 +56,11 @@ class Main:GeoActivity(){
     private lateinit var info:TextView
     private lateinit var criterion:Button
     private lateinit var save:Button
-    private val tabs=mutableListOf<Button>()
-    private val labels get()=listOf(getString(R.string.main_streets),getString(R.string.main_manual),getString(R.string.main_diagram))
+    private var target:Place?=null
+    private var destination=""
+    private var destinationId=""
+    private var awaitingGps=false
+    private val visits by lazy{ Visits(this) }
     private val modes get()=listOf(getString(R.string.main_shortest),getString(R.string.main_fastest),getString(R.string.main_comfortable))
     private val surfaces get()=listOf(getString(R.string.main_any),getString(R.string.main_asphalt),getString(R.string.main_paving),getString(R.string.main_gravel))
     private var tab=0
@@ -96,19 +99,21 @@ class Main:GeoActivity(){
             addView(ImageView(this@Main).apply{setImageResource(R.drawable.brand)},LinearLayout.LayoutParams(dp(32),dp(32)))
             cell(text("GeoKras",18).apply{setTextColor(Color.WHITE);setSingleLine();setAutoSizeTextTypeUniformWithConfiguration(11,18,1,2)},1.2f)
             cell(button(getString(R.string.main_catalogue)){browse(null)})
-            cell(button(getString(R.string.main_history)){history()})
+            cell(button(getString(R.string.profile)){account()})
         })
-        top.addView(row().apply{labels.forEachIndexed{i,s->
-            val b=button(s){if(tab!=i)select(i)}
-            tabs.add(b);cell(b)
-        }})
         root.addView(top)
-        map=MapPane(this){refresh()}
+        map=MapPane(this){
+            if(tab!=0)select(0) else{
+                val end=map.attractions.firstOrNull{it.id==destinationId}
+                if(end!=null&&map.points.lastOrNull()!=Pt(end.lat,end.lon)){destination="";destinationId=""}
+                refresh()
+            }
+        }
         map.onPlace={browse(it.id)}
         loadPins()
         val frame=FrameLayout(this)
         frame.addView(map)
-        val locate=button(getString(R.string.main_my_location)){geoControl.locate()}
+        val locate=button(getString(R.string.main_my_location)){awaitingGps=target!=null;geoControl.locate()}
         style(locate,true)
         val badge=text("",12).apply{setBackgroundColor(getColor(R.color.surface));visibility=View.GONE}
         val chip=col().apply{
@@ -120,6 +125,9 @@ class Main:GeoActivity(){
             setMargins(dp(10),0,dp(10),dp(24))
         })
         geoControl=LocationControl(this,map,badge)
+        geoControl.onFix={p->
+            if(awaitingGps && target!=null){geoControl.manual();startWalk(Pt(p.lat,p.lon))}
+        }
         locationChip=chip
         map.manualMove={geoControl.manual()}
         root.addView(frame,LinearLayout.LayoutParams(-1,0,1f))
@@ -129,7 +137,10 @@ class Main:GeoActivity(){
         panel.addView(info)
         panel.addView(row().apply{
             cell(result,2.4f)
-            cell(button(getString(R.string.main_undo)){if(map.points.isNotEmpty())map.points.removeAt(map.points.lastIndex);refresh()})
+            cell(button(getString(R.string.main_undo)){if(tab!=0||target!=null)select(0) else{
+                if(map.points.isNotEmpty())map.points.removeAt(map.points.lastIndex)
+                destination="";destinationId="";refresh()
+            }})
         })
         criterion=button(""){AlertDialog.Builder(this).setTitle(getString(R.string.main_route_preference))
             .setItems(modes.toTypedArray()){_,i->mode=i;refresh()}.show()}
@@ -139,14 +150,15 @@ class Main:GeoActivity(){
         save=button(getString(R.string.main_save)){store()}
         style(save,true)
         panel.addView(row().apply{
-            cell(button(getString(R.string.main_reset)){map.selected=null;map.points.clear();refresh()})
+            cell(button(getString(R.string.main_reset)){select(0)})
             cell(save,1.6f)
         })
         root.addView(panel)
         setContentView(root)
         syncCatalog(false)
         val draft=prefs.getString("draft",null)
-        if(draft!=null)restore(JSONObject(draft)) else select(0)
+        if(draft!=null&&JSONObject(draft).optInt("tab")==0)restore(JSONObject(draft)) else select(0)
+        handleVisit(intent)
     }
     private fun loadPins(){
         pool.execute{
@@ -154,35 +166,131 @@ class Main:GeoActivity(){
             runOnUiThread{if(!isDestroyed)map.attractions=rows}
         }
     }
-    private fun browse(id:String?){
-        startActivityForResult(Intent(this,PlacesActivity::class.java).putExtra("place",id),180)
+    private fun handleVisit(source:Intent){
+        val id=source.getStringExtra("visit")?:return
+        source.removeExtra("visit")
+        if(id.matches(Regex("[a-z0-9-]+")))browse(id)
+    }
+    override fun onNewIntent(intent:Intent){
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleVisit(intent)
+    }
+    private fun browse(id:String?,savedOnly:Boolean=false){
+        startActivityForResult(Intent(this,PlacesActivity::class.java).putExtra("place",id).putExtra("saved",savedOnly),180)
     }
     override fun onActivityResult(requestCode:Int,resultCode:Int,data:Intent?){
         super.onActivityResult(requestCode,resultCode,data)
         if(requestCode==180&&resultCode==RESULT_OK&&data!=null){
             val id=data.getStringExtra("place")
-            if(tab==2)select(0)
-            map.attractions.firstOrNull{it.id==id}?.let{map.focusPlace(it)}
-                ?:run{pool.execute{
-                    val p=catalog.places().firstOrNull{it.id==id}?:return@execute
-                    runOnUiThread{if(!isDestroyed)map.focusPlace(p)}
-                }}
+            val route=data.getBooleanExtra("route",false)
+            fun accept(p:Place?){
+                if(isDestroyed||isFinishing)return
+                if(p==null){toast(getString(R.string.missing_place));return}
+                if(route){
+                    AlertDialog.Builder(this).setTitle(p.name)
+                        .setItems(arrayOf(getString(R.string.start_auto),getString(R.string.start_map))){_,index->
+                            prepareWalk(p,index==0)
+                        }.setNegativeButton(R.string.main_cancel,null).show()
+                }else{
+                    if(tab!=0||target!=null)select(0)
+                    map.focusPlace(p)
+                }
+            }
+            val local=map.attractions.firstOrNull{it.id==id}
+            if(local!=null)accept(local) else pool.execute{
+                val p=runCatching{catalog.seedIfNeeded();catalog.places().firstOrNull{it.id==id}}.getOrNull()
+                runOnUiThread{accept(p)}
+            }
         }
+    }
+    private fun cancelTarget(){
+        target=null
+        awaitingGps=false
+        map.onStartTap=null
+    }
+    private fun prepareWalk(p:Place,gps:Boolean){
+        if(p.lat !in -85.0..85.0||p.lon !in -180.0..180.0){toast(getString(R.string.missing_place));return}
+        select(0)
+        target=p
+        map.focusPlace(p)
+        map.onStartTap={startWalk(it)}
+        refresh()
+        awaitingGps=gps
+        if(gps)geoControl.locate()
+    }
+    private fun startWalk(start:Pt){
+        val p=target?:return
+        cancelTarget()
+        destination=p.name
+        destinationId=p.id
+        map.points.clear()
+        map.points.add(start)
+        map.points.add(Pt(p.lat,p.lon))
+        map.fit()
+        refresh()
+    }
+    private fun account(){
+        val box=col().apply{setPadding(dp(18),dp(8),dp(18),dp(12))}
+        val name=EditText(this).apply{
+            hint=getString(R.string.guest)
+            setSingleLine()
+            filters=arrayOf(android.text.InputFilter.LengthFilter(48))
+            setText(profile.getString("name",""))
+            setTextColor(dark)
+        }
+        box.addView(text(getString(R.string.display_name)))
+        box.addView(name,-1,-2)
+        box.addView(text(getString(R.string.local_profile),12))
+        val dialog=AlertDialog.Builder(this).setTitle(R.string.profile)
+            .setView(ScrollView(this).apply{addView(box)})
+            .setPositiveButton(R.string.main_save,null).create()
+        fun saveName(){profile.edit().putString("name",name.text.toString().trim()).apply()}
+        dialog.setOnDismissListener{saveName()}
+        fun item(label:String,action:()->Unit){
+            box.addView(button(label){saveName();dialog.dismiss();action()},-1,-2)
+        }
+        item(getString(R.string.favorites)+" · "+favorites.size){browse(null,true)}
+        item(getString(R.string.main_history)+" · "+saved.length()){history()}
+        item(getString(R.string.main_language)+" · "+getString(R.string.main_appearance)){settings()}
+        val toggle=Switch(this).apply{
+            text=getString(R.string.reminders)
+            setTextColor(dark);isChecked=visits.enabled;minHeight=dp(52)
+            setOnCheckedChangeListener{_,on->
+                visits.enabled=on
+                if(on&&!visits.available())notificationHelp()
+                if(!on){dialog.dismiss();account()}
+            }
+        }
+        box.addView(toggle,-1,-2)
+        box.addView(text(getString(R.string.notify_note),12))
+        val entries=visits.entries()
+        if(entries.isEmpty())box.addView(text(getString(R.string.no_visits),13))
+        val date=java.text.DateFormat.getDateTimeInstance(3,3,resources.configuration.locales[0])
+        for(id in entries){
+            val title=map.attractions.firstOrNull{it.id==id}?.name?:id
+            item(title+" · "+date.format(java.util.Date(visits.time(id)))){browse(id)}
+        }
+        dialog.show()
     }
     private fun select(i:Int){
         tab=i;map.scheme=i==2;map.points.clear()
         locationChip.visibility=if(tab==2)View.GONE else View.VISIBLE
         geoControl.visible(foreground && tab!=2)
-        tabs.forEachIndexed{j,b->style(b,i==j)}
+        cancelTarget()
+        destination="";destinationId=""
+        map.selected=null
         criterion.visibility=if(i==1)View.GONE else View.VISIBLE
         refresh()
     }
     private fun points()=JSONArray().apply{map.points.forEach{put(JSONArray().put(it.lat).put(it.lon))}}
-    private fun snapshot()=JSONObject().put("tab",tab).put("mode",mode).put("speed",speed)
+    private fun snapshot()=JSONObject().put("tab",tab).put("destination",destination).put("placeId",destinationId).put("mode",mode).put("speed",speed)
         .put("stairs",stairs).put("surface",surface).put("points",points()).put("title",result.text.toString())
     private fun restore(o:JSONObject){
         mode=o.getInt("mode");speed=o.getDouble("speed");stairs=o.getBoolean("stairs");surface=o.getInt("surface")
         select(o.getInt("tab"))
+        destination=o.optString("destination")
+        destinationId=o.optString("placeId")
         val a=o.getJSONArray("points")
         for(i in 0 until a.length()){
             val p=a.getJSONArray(i);map.points.add(Pt(p.getDouble(0),p.getDouble(1)))
@@ -196,7 +304,9 @@ class Main:GeoActivity(){
     private fun history(){
         val items=Array(saved.length()){i->
             val o=saved.getJSONObject(saved.length()-1-i)
-            labels[o.getInt("tab")]+" · "+historyTitle(o.getString("title"))
+            val place=map.attractions.firstOrNull{it.id==o.optString("placeId")}?.name?:o.optString("destination")
+            val title=place.ifBlank{if(o.optInt("tab")==0)getString(R.string.walking) else getString(R.string.archive)}
+            title+" · "+historyTitle(o.getString("title"))
         }
         if(items.isEmpty()){toast(getString(R.string.main_no_routes_saved_yet));return}
         AlertDialog.Builder(this).setTitle(getString(R.string.main_my_routes)).setItems(items){_,i->
@@ -213,6 +323,11 @@ class Main:GeoActivity(){
         criterion.text=modes[mode]+" ▾"
         save.isEnabled=false;save.text=getString(R.string.main_save);save.alpha=.55f
         map.line=emptyList();map.invalidate()
+        target?.let{
+            info.text=it.name+" · "+getString(R.string.start_hint)
+            result.text=getString(R.string.start_tap)
+            return
+        }
         val p=map.points.toList()
         info.text=when(tab){
             0->getString(R.string.main_tap_to_add_a_point_drag_to_move_it)
@@ -238,8 +353,17 @@ class Main:GeoActivity(){
                     val path=r.getJSONArray("path")
                     val pts=List(path.length()){i->val t=path.getJSONArray(i);Pt(t.getDouble(0),t.getDouble(1))}
                     finishRoute(pts,r.getDouble("d"),r.getDouble("time"))
-                    info.text=getString(R.string.main_stairs)+r.getDouble("steps").roundToInt()+getString(R.string.main_m_difficult_sections)+r.getDouble("hard").roundToInt()+getString(R.string.main_m_unknown_surface)+r.getDouble("unknown").roundToInt()+getString(R.string.main_m)
-                }.onFailure{result.text=getString(R.string.main_no_route);info.text=it.message}
+                    val title=map.attractions.firstOrNull{it.id==destinationId}?.name?:destination
+                    info.text=(if(title.isBlank())"" else title+" · ")+getString(R.string.main_stairs)+r.getDouble("steps").roundToInt()+getString(R.string.main_m_difficult_sections)+r.getDouble("hard").roundToInt()+getString(R.string.main_m_unknown_surface)+r.getDouble("unknown").roundToInt()+getString(R.string.main_m)
+                }.onFailure{
+                    result.text=getString(R.string.main_no_route);info.text=it.message
+                    val place=map.attractions.firstOrNull{it.id==destinationId}
+                    if(place!=null&&foreground){
+                        AlertDialog.Builder(this).setMessage(it.message)
+                            .setPositiveButton(R.string.start_map){_,_->prepareWalk(place,false)}
+                            .setNegativeButton(R.string.main_cancel,null).show()
+                    }
+                }
             }
         }
     }

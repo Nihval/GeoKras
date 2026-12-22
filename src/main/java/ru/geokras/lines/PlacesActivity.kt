@@ -15,6 +15,10 @@ import android.widget.*
 import java.util.concurrent.Executors
 
 class PlacesActivity:GeoActivity() {
+    private val visits by lazy{ Visits(this) }
+    private val onlySaved by lazy{intent.getBooleanExtra("saved",false)}
+    private var waiting:String?=null
+    private var reminderLabel:TextView?=null
     private val catalog by lazy { Catalog(this) }
     private val io=Executors.newSingleThreadExecutor()
     private val images=LruCache<String,Bitmap>(15)
@@ -22,7 +26,7 @@ class PlacesActivity:GeoActivity() {
     private val teal get()=getColor(R.color.accent)
     private val grey get()=getColor(R.color.muted)
     private val pale get()=getColor(R.color.page)
-    private val prefs by lazy { getSharedPreferences("catalog_view",MODE_PRIVATE) }
+    private val prefs by lazy { getSharedPreferences(if(onlySaved)"saved_view" else "catalog_view",MODE_PRIVATE) }
     private var all=listOf<Place>()
     private var category:String?=null
     private var ready=false
@@ -44,12 +48,13 @@ class PlacesActivity:GeoActivity() {
     }
     override fun onCreate(state:Bundle?){
         super.onCreate(state)
+        waiting=state?.getString("waiting")
         window.statusBarColor=getColor(R.color.header)
         val root=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setBackgroundColor(pale)}
         val top=LinearLayout(this).apply{
             setBackgroundColor(getColor(R.color.header));gravity=Gravity.CENTER_VERTICAL;setPadding(dp(10),dp(10),dp(12),dp(10))
             addView(action(getString(R.string.placesactivity_map)){finish()})
-            addView(title(getString(R.string.placesactivity_catalogue),22,Color.WHITE,true).apply{gravity=Gravity.CENTER},LinearLayout.LayoutParams(0,-2,1f))
+            addView(title(getString(if(onlySaved)R.string.favorites else R.string.placesactivity_catalogue),22,Color.WHITE,true).apply{gravity=Gravity.CENTER},LinearLayout.LayoutParams(0,-2,1f))
             addView(ImageView(this@PlacesActivity).apply{setImageResource(R.drawable.brand)},dp(40),dp(40))
         }
         root.addView(top,-1,-2)
@@ -94,6 +99,13 @@ class PlacesActivity:GeoActivity() {
             runOnUiThread{
                 if(isDestroyed||isFinishing)return@runOnUiThread
                 all=rows
+                if(rows.isNotEmpty()){
+                    val removed=favorites-rows.map{it.id}.toSet()
+                    if(removed.isNotEmpty()){
+                        profile.edit().putStringSet("favorites",favorites-removed).apply()
+                        if(onlySaved)Toast.makeText(this,R.string.missing_place,Toast.LENGTH_LONG).show()
+                    }
+                }
                 if(all.none{it.group==category})category=null
                 for(cat in listOf<String?>(null)+all.map{it.group}.distinct().sorted()){
                     val chip=action(all.firstOrNull{it.group==cat}?.category?:getString(R.string.placesactivity_all)){category=cat;paintChips();filter();hideKeyboard()}
@@ -101,7 +113,11 @@ class PlacesActivity:GeoActivity() {
                     categories.addView(chip,LinearLayout.LayoutParams(-2,-2).apply{marginEnd=dp(7)})
                 }
                 val initial=state?.getString("detail")?:if(state==null)intent.getStringExtra("place") else null
-                all.firstOrNull{initial!=null&&it.id==initial}?.let{showPlace(it)}
+                if(initial!=null){
+                    val match=all.firstOrNull{it.id==initial}
+                    if(match!=null)showPlace(match)
+                    else Toast.makeText(this,R.string.missing_place,Toast.LENGTH_LONG).show()
+                }
                 ready=true;paintChips();filter()
                 results.setSelectionFromTop(prefs.getInt("position",0).coerceIn(0,maxOf(0,adapter.count-1)),prefs.getInt("offset",0))
             }
@@ -120,12 +136,12 @@ class PlacesActivity:GeoActivity() {
         }
     }
     private fun filter(){
-        adapter.items=all.matching(query.text.toString(),category)
+        adapter.items=(if(onlySaved)all.filter{it.id in favorites} else all).matching(query.text.toString(),category)
         adapter.notifyDataSetChanged()
         results.setSelection(0)
         counter.text=getString(R.string.placesactivity_found_d_of_d,adapter.count,all.size)
         empty.visibility=if(adapter.count==0)View.VISIBLE else View.GONE
-        empty.text=if(all.isEmpty())getString(R.string.placesactivity_catalogue_unavailable_refresh_it_in_map)
+        empty.text=if(onlySaved&&favorites.isEmpty())getString(R.string.favorite_empty) else if(all.isEmpty())getString(R.string.placesactivity_catalogue_unavailable_refresh_it_in_map)
             else getString(R.string.placesactivity_no_places_found_change_your_search_or_re)
     }
     private fun open(url:String){
@@ -133,7 +149,7 @@ class PlacesActivity:GeoActivity() {
     }
     private var detail:String?=null
     override fun onSaveInstanceState(outState:Bundle){
-        outState.putString("detail",detail)
+        outState.putString("detail",detail);outState.putString("waiting",waiting)
         super.onSaveInstanceState(outState)
     }
     @android.annotation.SuppressLint("MissingPermission")
@@ -165,6 +181,14 @@ class PlacesActivity:GeoActivity() {
             addView(photo,-1,dp(155))
             addView(title(distance(p),15,dark,true).apply{setPadding(0,dp(12),0,dp(6))})
             addView(title(p.address,15,teal,true))
+            addView(action(getString(R.string.route_to)){
+                setResult(RESULT_OK,Intent().putExtra("place",p.id).putExtra("route",true));finish()
+            }.apply{background=bg(teal,14);setTextColor(getColor(R.color.on_accent))},-1,dp(48))
+            val favorite=action(""){}
+            bindFavorite(favorite,p)
+            addView(favorite,-1,-2)
+            reminderLabel=action(reminderText(p.id)){remind(p.id)}
+            addView(reminderLabel,-1,-2)
             addView(title(p.history,16,dark).apply{setPadding(0,dp(12),0,dp(12))})
             addView(action(getString(R.string.placesactivity_information_source)){open(p.source)})
             if(p.credit.isNotEmpty()){
@@ -186,16 +210,83 @@ class PlacesActivity:GeoActivity() {
                 if(!isDestroyed&&intent.hasExtra("place")&&intent.getStringExtra("place")!=null&&!isChangingConfigurations)finish()
             }.show()
     }
+    private fun bindFavorite(view:TextView,p:Place){
+        view.text=getString(if(p.id in favorites)R.string.favorite_remove else R.string.favorite_add)
+        view.setOnClickListener{
+            toggleFavorite(p.id)
+            bindFavorite(view,p)
+            if(onlySaved)filter() else adapter.notifyDataSetChanged()
+        }
+    }
+    private fun reminderText(id:String):String{
+        val time=visits.time(id)
+        if(time==0L)return getString(R.string.remind)
+        val df=java.text.DateFormat.getDateTimeInstance(3,3,resources.configuration.locales[0])
+        return getString(R.string.reminder_for,df.format(java.util.Date(time)))
+    }
+    override fun onResume(){
+        super.onResume()
+        detail?.let{reminderLabel?.text=reminderText(it)}
+    }
+    private fun remind(id:String){
+        if(visits.time(id)>0L){
+            AlertDialog.Builder(this).setTitle(reminderText(id))
+                .setPositiveButton(R.string.change){_,_->prepareVisit(id)}
+                .setNegativeButton(R.string.cancel_visit){_,_->visits.cancel(id);reminderLabel?.text=reminderText(id)}
+                .show()
+        }else prepareVisit(id)
+    }
+    private fun prepareVisit(id:String){
+        if(!visits.enabled){
+            AlertDialog.Builder(this).setMessage(R.string.reminder_off)
+                .setPositiveButton(R.string.enable){_,_->visits.enabled=true;prepareVisit(id)}
+                .setNegativeButton(R.string.main_cancel,null).show()
+            return
+        }
+        if(android.os.Build.VERSION.SDK_INT>=33&&checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)!=0){
+            waiting=id
+            requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS),190)
+            return
+        }
+        if(!visits.available()){notificationHelp();return}
+        val cal=java.util.Calendar.getInstance()
+        cal.timeInMillis=visits.time(id).takeIf{it>System.currentTimeMillis()}?:System.currentTimeMillis()+3600000
+        android.app.DatePickerDialog(this,{_,year,month,day->
+            android.app.TimePickerDialog(this,{_,hour,minute->
+                cal.set(year,month,day,hour,minute,0)
+                cal.set(java.util.Calendar.MILLISECOND,0)
+                if(cal.timeInMillis<=System.currentTimeMillis())Toast.makeText(this,R.string.future,Toast.LENGTH_LONG).show()
+                else runCatching{
+                    visits.schedule(id,cal.timeInMillis)
+                    reminderLabel?.text=reminderText(id)
+                    Toast.makeText(this,reminderText(id),Toast.LENGTH_LONG).show()
+                }.onFailure{Toast.makeText(this,R.string.notify_error,Toast.LENGTH_LONG).show()}
+            },cal.get(11),cal.get(12),android.text.format.DateFormat.is24HourFormat(this)).show()
+        },cal.get(1),cal.get(2),cal.get(5)).apply{datePicker.minDate=System.currentTimeMillis()}.show()
+    }
+    override fun onRequestPermissionsResult(code:Int,permissions:Array<out String>,results:IntArray){
+        super.onRequestPermissionsResult(code,permissions,results)
+        if(code==190){
+            val id=waiting
+            waiting=null
+            if(results.firstOrNull()==0&&id!=null)prepareVisit(id) else notificationHelp()
+        }
+    }
     private inner class Holder {
         val image=ImageView(this@PlacesActivity).apply{scaleType=ImageView.ScaleType.CENTER_CROP}
         val type=title("",12,teal,true)
+        val favorite=action(""){}.apply{isFocusable=false}
         val name=title("",17,dark,true)
         val summary=title("",14,grey)
         val root=LinearLayout(this@PlacesActivity).apply{
             orientation=LinearLayout.VERTICAL;background=bg(getColor(R.color.surface),16)
             clipToOutline=true
             addView(image,-1,dp(145))
-            for(v in listOf(type,name,summary)){
+            addView(LinearLayout(this@PlacesActivity).apply{
+                gravity=Gravity.CENTER_VERTICAL;setPadding(dp(14),0,dp(6),0)
+                addView(type,LinearLayout.LayoutParams(0,-2,1f));addView(favorite)
+            },-1,-2)
+            for(v in listOf(name,summary)){
                 v.setPadding(dp(14),dp(if(v==type)11 else 5),dp(14),dp(if(v==summary)15 else 0))
                 addView(v,-1,-2)
             }
@@ -209,6 +300,7 @@ class PlacesActivity:GeoActivity() {
         override fun getView(i:Int,old:View?,parent:ViewGroup):View{
             val h=old?.tag as? Holder ?: Holder().also{it.root.tag=it}
             val p=items[i]
+            bindFavorite(h.favorite,p)
             h.type.text=p.category;h.name.text=p.name;h.summary.text=p.summary
             h.image.contentDescription=p.name;h.image.tag=p.id
             val cached=images.get(p.id)

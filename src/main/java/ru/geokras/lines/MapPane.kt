@@ -17,6 +17,7 @@ class MapPane(ctx:Context,val changed:()->Unit):View(ctx) {
     var manualMove:()->Unit={}
     var attractions=listOf<Place>()
         set(value){field=value;invalidate()}
+    var onStartTap:((Pt)->Unit)?=null
     var onPlace:(Place)->Unit={}
     var selected:String?=null
     fun focusPlace(p:Place){
@@ -110,7 +111,7 @@ class MapPane(ctx:Context,val changed:()->Unit):View(ctx) {
         io.execute {
             val img=runCatching {
                 val c=URL("https://tile.openstreetmap.org/$key.png").openConnection()
-                c.setRequestProperty("User-Agent","GeoKras/1.8.0 (+https://github.com/Nihval/GeoKras)")
+                c.setRequestProperty("User-Agent","GeoKras/1.9.0 (+https://github.com/Nihval/GeoKras)")
                 c.connectTimeout=6000;c.readTimeout=9000
                 c.getInputStream().use { BitmapFactory.decodeStream(it) }
             }.getOrNull()
@@ -217,6 +218,7 @@ class MapPane(ctx:Context,val changed:()->Unit):View(ctx) {
                 if(!multi&&!moved){
                     if(scheme&&drag>=0&&points.lastOrNull()!=nodes[drag])points.add(nodes[drag])
                     if(!scheme){
+                        onStartTap?.let{it(at(a,b));return true}
                         val hits=nearby(a,b)
                         if(hits.isNotEmpty()){
                             if(hits.size==1)onPlace(hits.first())
