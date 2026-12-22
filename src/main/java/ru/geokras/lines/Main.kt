@@ -15,6 +15,18 @@ import org.json.*
 import kotlin.math.*
 
 class Main:Activity(){
+    private lateinit var geoControl:LocationControl
+    private lateinit var locationChip:View
+    private var foreground=false
+    override fun onResume(){
+        super.onResume()
+        foreground=true
+        geoControl.visible(tab!=2)
+    }
+    override fun onRequestPermissionsResult(code:Int,permissions:Array<out String>,results:IntArray){
+        super.onRequestPermissionsResult(code,permissions,results)
+        if(code==150)geoControl.permissionResult()
+    }
     private val pool=Executors.newFixedThreadPool(2)
     private val router by lazy { Router(assets.open("graph.bin").use{it.readBytes()}) }
     private val repo="Nihval/GeoKras"
@@ -71,7 +83,23 @@ class Main:Activity(){
         }})
         root.addView(top)
         map=MapPane(this){refresh()}
-        root.addView(map,LinearLayout.LayoutParams(-1,0,1f))
+        val frame=FrameLayout(this)
+        frame.addView(map)
+        val locate=button("◎  Моё местоположение"){geoControl.locate()}
+        style(locate,true)
+        val badge=text("",12).apply{setBackgroundColor(Color.WHITE);visibility=View.GONE}
+        val chip=col().apply{
+            gravity=Gravity.END
+            addView(badge,LinearLayout.LayoutParams(-2,-2))
+            addView(locate,LinearLayout.LayoutParams(-2,-2))
+        }
+        frame.addView(chip,FrameLayout.LayoutParams(-2,-2,Gravity.BOTTOM or Gravity.END).apply{
+            setMargins(dp(10),0,dp(10),dp(24))
+        })
+        geoControl=LocationControl(this,map,badge)
+        locationChip=chip
+        map.manualMove={geoControl.manual()}
+        root.addView(frame,LinearLayout.LayoutParams(-1,0,1f))
         val panel=col().apply{setPadding(dp(8),dp(4),dp(8),dp(7))}
         info=text("",13)
         result=text("",19)
@@ -98,6 +126,8 @@ class Main:Activity(){
     }
     private fun select(i:Int){
         tab=i;map.scheme=i==2;map.points.clear()
+        locationChip.visibility=if(tab==2)View.GONE else View.VISIBLE
+        geoControl.visible(foreground && tab!=2)
         tabs.forEachIndexed{j,b->style(b,i==j)}
         criterion.visibility=if(i==1)View.GONE else View.VISIBLE
         refresh()
@@ -112,7 +142,7 @@ class Main:Activity(){
         for(i in 0 until a.length()){
             val p=a.getJSONArray(i);map.points.add(Pt(p.getDouble(0),p.getDouble(1)))
         }
-        map.post{map.fit()};refresh()
+        geoControl.manual();map.post{map.fit()};refresh()
     }
     private fun store(){
         saved.put(snapshot());prefs.edit().putString("history",saved.toString()).apply()
@@ -239,7 +269,7 @@ class Main:Activity(){
             }
         }
     }
-    override fun onPause(){prefs.edit().putString("draft",snapshot().toString()).apply();super.onPause()}
+    override fun onPause(){foreground=false;geoControl.visible(false);prefs.edit().putString("draft",snapshot().toString()).apply();super.onPause()}
     override fun onDestroy(){map.stop();pool.shutdownNow();super.onDestroy()}
     private fun latest():JSONObject {
         val conn=URL("https://api.github.com/repos/"+repo+"/releases/latest").openConnection()

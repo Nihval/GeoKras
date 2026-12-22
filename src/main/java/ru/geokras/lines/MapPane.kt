@@ -14,6 +14,35 @@ val links=listOf(0 to 1,1 to 2,2 to 5,0 to 3,3 to 4,4 to 5)
 class MapPane(ctx:Context,val changed:()->Unit):View(ctx) {
     val points=mutableListOf<Pt>()
     var line=listOf<Pt>()
+    var manualMove:()->Unit={}
+    private var fix:Position?=null
+    fun position(p:Position?,recenter:Boolean){
+        if(fix==p&&!recenter)return
+        fix=p
+        if(recenter&&p!=null){
+            center=Pt(p.lat,p.lon)
+            val metres=40075016.7*cos(Math.toRadians(p.lat)).coerceAtLeast(.01)
+            val span=max(350.0,p.accuracy*3.0)
+            zoom=log2(metres*(min(width,height)/dp).coerceAtLeast(160f)/(256*span)).coerceIn(3.0,17.0)
+        }
+        invalidate()
+    }
+    private fun drawFix(c:Canvas,p:Position){
+        val q=screen(Pt(p.lat,p.lon))
+        val r=(p.accuracy*world/(40075016.7*cos(Math.toRadians(p.lat)).coerceAtLeast(.01))).toFloat()
+        ink.style=Paint.Style.FILL
+        ink.color=0x262476ed
+        c.drawCircle(q.x,q.y,r,ink)
+        ink.style=Paint.Style.STROKE
+        ink.strokeWidth=1.5f*dp
+        ink.color=0x802476ed.toInt()
+        c.drawCircle(q.x,q.y,r,ink)
+        ink.style=Paint.Style.FILL
+        ink.color=Color.WHITE
+        c.drawCircle(q.x,q.y,10*dp,ink)
+        ink.color=0xff1565dc.toInt()
+        c.drawCircle(q.x,q.y,7*dp,ink)
+    }
     var scheme=false
     val dp=resources.displayMetrics.density
     private val ink=Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
@@ -47,7 +76,7 @@ class MapPane(ctx:Context,val changed:()->Unit):View(ctx) {
         io.execute {
             val img=runCatching {
                 val c=URL("https://tile.openstreetmap.org/$key.png").openConnection()
-                c.setRequestProperty("User-Agent","GeoKras/1.4.0 (+https://github.com/Nihval/GeoKras)")
+                c.setRequestProperty("User-Agent","GeoKras/1.5.0 (+https://github.com/Nihval/GeoKras)")
                 c.connectTimeout=6000;c.readTimeout=9000
                 c.getInputStream().use { BitmapFactory.decodeStream(it) }
             }.getOrNull()
@@ -100,6 +129,7 @@ class MapPane(ctx:Context,val changed:()->Unit):View(ctx) {
         ink.strokeWidth=8*dp;ink.color=Color.WHITE;c.drawPath(path,ink)
         ink.strokeWidth=5*dp;ink.color=0xff00796a.toInt();c.drawPath(path,ink)
         ink.style=Paint.Style.FILL
+        if(!scheme)fix?.let {drawFix(c,it)}
         (if(scheme)nodes else points).forEachIndexed { i,p->
             val pos=screen(p)
             ink.color=Color.WHITE;c.drawCircle(pos.x,pos.y,18*dp,ink)
@@ -107,6 +137,16 @@ class MapPane(ctx:Context,val changed:()->Unit):View(ctx) {
             c.drawCircle(pos.x,pos.y,16*dp,ink)
             ink.color=Color.WHITE;ink.textSize=14*dp;ink.textAlign=Paint.Align.CENTER
             c.drawText(if(scheme)('A'+i).toString() else (i+1).toString(),pos.x,pos.y+5*dp,ink)
+        }
+        if(!scheme)fix?.let { p ->
+            val q=screen(Pt(p.lat,p.lon))
+            if(points.any { val v=screen(it);hypot(q.x-v.x,q.y-v.y)<20*dp }){
+                ink.style=Paint.Style.STROKE
+                ink.strokeWidth=3*dp
+                ink.color=0xff1565dc.toInt()
+                c.drawCircle(q.x,q.y,21*dp,ink)
+                ink.style=Paint.Style.FILL
+            }
         }
         if(!scheme)label(c,"© OpenStreetMap contributors",width/2f,height-6*dp)
     }
@@ -128,7 +168,7 @@ class MapPane(ctx:Context,val changed:()->Unit):View(ctx) {
         val a=e.x;val b=e.y
         when(e.actionMasked){
             MotionEvent.ACTION_DOWN->{
-                px=a;py=b;moved=false;multi=false
+                manualMove();px=a;py=b;moved=false;multi=false
                 drag=(if(scheme)nodes else points).indexOfLast { val q=screen(it);hypot(q.x-a,q.y-b)<23*dp }
             }
             MotionEvent.ACTION_POINTER_DOWN->multi=true
@@ -151,4 +191,3 @@ class MapPane(ctx:Context,val changed:()->Unit):View(ctx) {
     }
     fun stop(){io.shutdownNow()}
 }
-
