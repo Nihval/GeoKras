@@ -1,0 +1,17 @@
+<resources>
+    <color name="page">#122630</color>
+    <color name="surface">#1D3440</color>
+    <color name="accent">#85C9E0</color>
+    <color name="ink">#EEF7FA</color>
+    <color name="on_accent">#122630</color>
+    <color name="muted">#BBD3DE</color>
+    <color name="header">#1D3440</color>
+    <color name="pin">#1C617C</color>
+    <style name="GeoTheme" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:colorAccent">@color/accent</item>
+        <item name="android:colorBackground">@color/page</item>
+        <item name="android:windowBackground">@color/page</item>
+        <item name="android:textColorPrimary">@color/ink</item>
+        <item name="android:navigationBarColor">@color/header</item>
+    </style>
+</resources>

@@ -38,6 +38,7 @@ class CatalogTests(unittest.TestCase):
                     self.db.execute('INSERT INTO categories VALUES(:id,:name)',c)
                 for p in self.rows:
                     self.db.execute('INSERT INTO places VALUES(:id,:category_id,:name,:summary,:description,:address,:lat,:lon,:source,:updated_at)',p)
+                    self.db.execute('INSERT INTO english VALUES(:id,:name_en,:address_en,:summary_en,:description_en,:category_en)',p)
                     for f in p['photos']:
                         self.db.execute('INSERT INTO photos VALUES(:id,:place_id,:url,:credit,:source,:license)',f)
         with self.assertRaises(sqlite3.IntegrityError):
@@ -62,7 +63,7 @@ class CatalogTests(unittest.TestCase):
     def test_https(self):
         url='https://nihval.github.io/GeoKras/api/v1/'
         for path,expected in resources(self.db).items():
-            req=urllib.request.Request(url+path+'?catalog=17b&client=1.7.0',headers={'User-Agent':'GeoKras/1.7.0','Accept':'application/json'})
+            req=urllib.request.Request(url+path+'?catalog=18a&client=1.8.0',headers={'User-Agent':'GeoKras/1.8.0','Accept':'application/json'})
             with urllib.request.urlopen(req,timeout=20) as res:
                 self.assertEqual(res.status,200)
                 self.assertEqual(res.headers.get_content_type(),'application/json')

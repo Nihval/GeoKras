@@ -7,7 +7,7 @@ import kotlin.math.hypot
 import org.json.JSONArray
 import org.json.JSONObject
 
-class Router(bytes: ByteArray) {
+class Router(private val ctx:android.content.Context,bytes: ByteArray) {
     private val data = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN).asIntBuffer()
     private val n = data[0]
     private val offset = 1 + 2*n
@@ -38,7 +38,7 @@ class Router(bytes: ByteArray) {
             val d = hypot(dy,(x-lon(i))*.00622)
             if(d<best) { best=d; v=i }
         }
-        require(v>=0) { "Выберите точку ближе к улицам Красноярска" }
+        require(v>=0) { ctx.getString(R.string.router_choose_a_point_closer_to_the_streets_of) }
         return v
     }
 
@@ -79,7 +79,7 @@ class Router(bytes: ByteArray) {
                 k=next[k]
             }
         }
-        require(cost[end].isFinite()) { "Нет прохода. Переместите метку или измените настройки." }
+        require(cost[end].isFinite()) { ctx.getString(R.string.router_no_path_available_move_a_point_or_change) }
         val edges=mutableListOf<Int>()
         var v=end
         while(v!=start) { edges.add(prev[v]); v=from(prev[v]) }
@@ -106,7 +106,7 @@ class Router(bytes: ByteArray) {
             if(f and 8 != 0) hard+=l
             if(f and 3 == 0) unknown+=l
         }
-        require(d>0) { "Выберите разные точки сети" }
+        require(d>0) { ctx.getString(R.string.router_choose_two_different_network_points) }
         return JSONObject().put("path",path).put("d",d).put("time",time)
             .put("steps",steps).put("hard",hard).put("unknown",unknown)
     }

@@ -2,23 +2,28 @@
   "categories": [
     {
       "id": "architecture",
-      "name": "Архитектура"
+      "name": "Архитектура",
+      "name_en": "Architecture"
     },
     {
       "id": "culture",
-      "name": "Театры и цирк"
+      "name": "Театры и цирк",
+      "name_en": "Theatres and circus"
     },
     {
       "id": "monument",
-      "name": "Памятники"
+      "name": "Памятники",
+      "name_en": "Monuments"
     },
     {
       "id": "museum",
-      "name": "Музеи"
+      "name": "Музеи",
+      "name_en": "Museums"
     },
     {
       "id": "square",
-      "name": "Городские виды"
+      "name": "Городские виды",
+      "name_en": "City views"
     }
   ]
 }

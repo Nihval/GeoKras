@@ -43,3 +43,7 @@ Android проверяет возраст кеша при запуске. Инт
 Координаты отвечают пешеходным подходам на основе [OpenStreetMap](https://www.openstreetmap.org/copyright) (ODbL), а не центрам зданий. Для объектов без нанесённой двери взят ближайший подход по сети, физическая доступность на месте не проверялась. Справки составлены по источникам в поле source и статьям, указанным в places17.json. Миниатюры Wikimedia Commons в docs/images распространяются без изменения файлов. Имена авторов, источники и лицензии каждой фотографии указаны в [каталоге](../docs/api/v1/places.json) и доступны при нажатии на элемент списка.
 
 [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) · [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) · [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) · [CC0](https://creativecommons.org/publicdomain/zero/1.0/) · [Public domain](https://creativecommons.org/publicdomain/mark/1.0/).
+
+## Версия 1.8.0
+
+После импорта 1.7 запустите в каталоге проекта `./catalog/import18.ps1`, затем `./catalog/export.ps1` и `py catalog/publish.py`. Импорт добавляет недостающие записи EN без перезаписи переводов в SSMS. Базовые поля ответа v1 остаются русскими. Карточка дополнительно содержит name_en, category_en, address_en, summary_en и description_en. При отсутствии перевода клиент показывает исходный текст. Проверьте выгрузку командой `py catalog/test_catalog.py`.

@@ -3,23 +3,28 @@
   "categories": [
     {
       "id": "architecture",
-      "name": "Архитектура"
+      "name": "Архитектура",
+      "name_en": "Architecture"
     },
     {
       "id": "culture",
-      "name": "Театры и цирк"
+      "name": "Театры и цирк",
+      "name_en": "Theatres and circus"
     },
     {
       "id": "monument",
-      "name": "Памятники"
+      "name": "Памятники",
+      "name_en": "Monuments"
     },
     {
       "id": "museum",
-      "name": "Музеи"
+      "name": "Музеи",
+      "name_en": "Museums"
     },
     {
       "id": "square",
-      "name": "Городские виды"
+      "name": "Городские виды",
+      "name_en": "City views"
     }
   ],
   "places": [
@@ -34,6 +39,11 @@
       "lon": 92.89273,
       "source": "https://ru.wikipedia.org/?curid=6619286",
       "updated_at": "2026-12-23T01:12:39.7852420",
+      "name_en": "Triumphal Arch",
+      "address_en": "Mira Avenue at Mira Square, Krasnoyarsk",
+      "summary_en": "Gateway to Mira Avenue",
+      "description_en": "The arch was built in 2003 to mark the anniversary of the founding of the Krasnoyarsk fort in 1628.",
+      "category_en": "Monuments",
       "photos": [
         {
           "id": "16",
@@ -56,6 +66,11 @@
       "lon": 92.881624,
       "source": "https://ru.wikipedia.org/?curid=8393829",
       "updated_at": "2026-12-23T01:12:39.7862341",
+      "name_en": "Children of War Monument",
+      "address_en": "Vladimirskaya Square, Mira Avenue, Krasnoyarsk",
+      "summary_en": "A tribute to children who endured the siege",
+      "description_en": "Sculptor Konstantin Zinich and architect Alexander Kasatkin created this memorial to children who suffered during the siege of Leningrad.",
+      "category_en": "Monuments",
       "photos": [
         {
           "id": "18",
@@ -78,6 +93,11 @@
       "lon": 92.906209,
       "source": "https://ru.wikipedia.org/?curid=2396947",
       "updated_at": "2026-12-23T01:12:39.7817317",
+      "name_en": "Krasnoyarsk State Circus",
+      "address_en": "143A Krasnoyarsky Rabochy Avenue, Krasnoyarsk",
+      "summary_en": "A distinctive curved dome",
+      "description_en": "Krasnoyarsk was one of the cities to adopt a circus design developed for northern climates. Curved panels form its dome.",
+      "category_en": "Theatres and circus",
       "photos": [
         {
           "id": "11",
@@ -100,6 +120,11 @@
       "lon": 92.872254,
       "source": "https://ru.wikipedia.org/?curid=8988045",
       "updated_at": "2026-12-23T01:16:49.8205081",
+      "name_en": "Krasnoyarsk Big Ben",
+      "address_en": "Veynbauma Street by Theatre Square, Krasnoyarsk",
+      "summary_en": "A landmark clock tower",
+      "description_en": "The clock started running on 8 September 2001. Each of its four faces measures about six and a half metres across.",
+      "category_en": "City views",
       "photos": [
         {
           "id": "20",
@@ -122,6 +147,11 @@
       "lon": 92.873137,
       "source": "https://ru.wikipedia.org/?curid=1482477",
       "updated_at": "2026-12-23T01:12:39.7797283",
+      "name_en": "Viktor Astafyev Literary Museum",
+      "address_en": "66 Lenina Street, Krasnoyarsk",
+      "summary_en": "Writers of the Yenisei region",
+      "description_en": "Named after Viktor Astafyev, the museum introduces visitors to writers whose lives were linked to the Yenisei River.",
+      "category_en": "Museums",
       "photos": [
         {
           "id": "8",
@@ -144,6 +174,11 @@
       "lon": 92.884774,
       "source": "https://ru.wikipedia.org/?curid=6806749",
       "updated_at": "2026-12-23T01:12:39.7862341",
+      "name_en": "Memorial to Soldiers Who Served Abroad",
+      "address_en": "Dubenskogo Street at Igarskaya Street, Krasnoyarsk",
+      "summary_en": "A memorial near Trinity Cemetery",
+      "description_en": "Sculptor Boris Musat and architect Sergey Gerashchenko created this monument to soldiers who served abroad.",
+      "category_en": "Monuments",
       "photos": [
         {
           "id": "17",
@@ -166,6 +201,11 @@
       "lon": 92.835817,
       "source": "https://ru.wikipedia.org/?curid=2603670",
       "updated_at": "2026-12-23T01:12:39.7817317",
+      "name_en": "Krasnoyarsk Musical Theatre",
+      "address_en": "129 Mira Avenue, Krasnoyarsk",
+      "summary_en": "Operetta and contemporary productions",
+      "description_en": "The theatre has expanded beyond traditional musical comedy. Its repertoire now ranges from classical operetta to modern productions.",
+      "category_en": "Theatres and circus",
       "photos": [
         {
           "id": "12",
@@ -188,6 +228,11 @@
       "lon": 92.847055,
       "source": "https://ru.wikipedia.org/?curid=899032",
       "updated_at": "2026-12-23T01:12:39.7777299",
+      "name_en": "Church of the Transfiguration",
+      "address_en": "20 Dekabristov Street, Krasnoyarsk",
+      "summary_en": "A Catholic church and concert venue",
+      "description_en": "The church hosts both religious services and philharmonic concerts. Look up from the street to see its twin spires.",
+      "category_en": "Architecture",
       "photos": [
         {
           "id": "4",
@@ -210,6 +255,11 @@
       "lon": 92.859686,
       "source": "https://sobory.ru/article/?object=00952",
       "updated_at": "2026-12-23T01:12:39.7517676",
+      "name_en": "Paraskeva Pyatnitsa Chapel",
+      "address_en": "51A Stepana Razina Street, Krasnoyarsk",
+      "summary_en": "A hilltop view of Krasnoyarsk",
+      "description_en": "The chapel stands on the site of an old watchtower. The hill offers sweeping views of the city.",
+      "category_en": "Architecture",
       "photos": [
         {
           "id": "1",
@@ -232,6 +282,11 @@
       "lon": 92.893458,
       "source": "https://ru.wikipedia.org/?curid=4728446",
       "updated_at": "2026-12-23T01:12:39.7837369",
+      "name_en": "Mira Square Museum Centre",
+      "address_en": "1 Mira Avenue, Krasnoyarsk",
+      "summary_en": "Contemporary art by the river",
+      "description_en": "The former Lenin Museum now hosts exhibitions and experimental art projects in a building overlooking the Yenisei.",
+      "category_en": "Museums",
       "photos": [
         {
           "id": "14",
@@ -254,6 +309,11 @@
       "lon": 92.876414,
       "source": "https://ru.wikipedia.org/?curid=1277546",
       "updated_at": "2026-12-23T01:12:39.7787299",
+      "name_en": "Intercession Cathedral",
+      "address_en": "26 Surikova Street, Krasnoyarsk",
+      "summary_en": "Historic stone architecture",
+      "description_en": "This 18th-century cathedral is considered the oldest surviving stone building in the city. Look for the ornate window surrounds.",
+      "category_en": "Architecture",
       "photos": [
         {
           "id": "6",
@@ -276,6 +336,11 @@
       "lon": 92.872412,
       "source": "https://ru.wikipedia.org/?curid=819620",
       "updated_at": "2026-12-23T01:12:39.7754263",
+      "name_en": "Krasnoyarsk Regional Museum",
+      "address_en": "84 Dubrovinskogo Street, Krasnoyarsk",
+      "summary_en": "Siberian history on the waterfront",
+      "description_en": "One of the oldest museums in Siberia began with private collections. Architect Leonid Chernyshev designed its riverside building.",
+      "category_en": "Museums",
       "photos": [
         {
           "id": "3",
@@ -298,6 +363,11 @@
       "lon": 92.853232,
       "source": "https://ru.wikipedia.org/?curid=1579859",
       "updated_at": "2026-12-23T01:12:39.7797283",
+      "name_en": "Revolution Square",
+      "address_en": "Revolution Square, Mira Avenue side, Krasnoyarsk",
+      "summary_en": "A starting point for a city walk",
+      "description_en": "The square, Lenin monument and House of Soviets form an architectural ensemble. Start a walk along Mira Avenue here.",
+      "category_en": "City views",
       "photos": [
         {
           "id": "9",
@@ -320,6 +390,11 @@
       "lon": 92.91239,
       "source": "https://ru.wikipedia.org/?curid=1964994",
       "updated_at": "2026-12-23T01:12:39.7807305",
+      "name_en": "Saint Sarkis Church",
+      "address_en": "3 Molokova Street, Krasnoyarsk",
+      "summary_en": "An Armenian church with a conical dome",
+      "description_en": "The first Armenian Apostolic church east of the Urals is easy to recognise by its stone walls and conical dome.",
+      "category_en": "Architecture",
       "photos": [
         {
           "id": "10",
@@ -342,6 +417,11 @@
       "lon": 92.894922,
       "source": "https://ru.wikipedia.org/?curid=388109",
       "updated_at": "2026-12-23T01:12:39.7608265",
+      "name_en": "Saint Nicholas Steamship",
+      "address_en": "1A Mira Avenue, Krasnoyarsk",
+      "summary_en": "A floating museum on the Yenisei",
+      "description_en": "The retired steamship is permanently moored at Strelka. Explore its decks to learn about navigation on the Yenisei.",
+      "category_en": "Museums",
       "photos": [
         {
           "id": "2",
@@ -364,6 +444,11 @@
       "lon": 92.852947,
       "source": "https://ru.wikipedia.org/?curid=8495946",
       "updated_at": "2026-12-23T01:12:39.7874605",
+      "name_en": "House of Soviets",
+      "address_en": "110 Mira Avenue, Krasnoyarsk",
+      "summary_en": "Government building on Revolution Square",
+      "description_en": "The regional government and legislative assembly occupy the building on the north side of the square. Exterior viewing only.",
+      "category_en": "Architecture",
       "photos": [
         {
           "id": "19",
@@ -386,6 +471,11 @@
       "lon": 92.881894,
       "source": "https://ru.wikipedia.org/?curid=3304198",
       "updated_at": "2026-12-23T01:12:39.7827287",
+      "name_en": "Vasily Surikov Art Museum",
+      "address_en": "36 Karla Marksa Street, Krasnoyarsk",
+      "summary_en": "Russian art in a historic mansion",
+      "description_en": "The museum holds thousands of works. This branch presents Russian art in a historic mansion.",
+      "category_en": "Museums",
       "photos": [
         {
           "id": "13",
@@ -408,6 +498,11 @@
       "lon": 92.861688,
       "source": "https://ru.wikipedia.org/?curid=1406351",
       "updated_at": "2026-12-23T01:12:39.7787299",
+      "name_en": "Vasily Surikov Estate Museum",
+      "address_en": "98 Lenina Street, Krasnoyarsk",
+      "summary_en": "The artist’s family home",
+      "description_en": "The museum opened in 1948 to mark the centenary of Vasily Surikov’s birth. The estate preserves the furnishings of his family home.",
+      "category_en": "Museums",
       "photos": [
         {
           "id": "7",
@@ -430,6 +525,11 @@
       "lon": 92.886893,
       "source": "https://ru.wikipedia.org/?curid=1277436",
       "updated_at": "2026-12-23T01:12:39.7777299",
+      "name_en": "Holy Trinity Cathedral",
+      "address_en": "6 Igarskaya Street, Krasnoyarsk",
+      "summary_en": "A historic place of worship",
+      "description_en": "During the Soviet era, this cathedral was one of the few places in the city where religious services continued.",
+      "category_en": "Architecture",
       "photos": [
         {
           "id": "5",
@@ -452,6 +552,11 @@
       "lon": 92.9283,
       "source": "https://ru.wikipedia.org/?curid=4814072",
       "updated_at": "2026-12-23T01:12:39.7852420",
+      "name_en": "Krasnoyarsk Theatre for Young Audiences",
+      "address_en": "25 Akademika Vavilova Street, Krasnoyarsk",
+      "summary_en": "Theatre for young visitors",
+      "description_en": "Founded in December 1964, this was the first theatre in the region created specifically for young audiences.",
+      "category_en": "Theatres and circus",
       "photos": [
         {
           "id": "15",

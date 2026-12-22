@@ -12,9 +12,9 @@ import java.util.Date
 import java.util.concurrent.Executors
 import org.json.JSONObject
 
-internal class Catalog(private val ctx:Context):SQLiteOpenHelper(ctx,"catalog.db",null,2) {
+internal class Catalog(private val ctx:Context):SQLiteOpenHelper(ctx,"catalog.db",null,3) {
     override fun onConfigure(db:SQLiteDatabase) { db.setForeignKeyConstraintsEnabled(true) }
-    override fun onCreate(db:SQLiteDatabase)=onUpgrade(db,0,2)
+    override fun onCreate(db:SQLiteDatabase)=onUpgrade(db,0,3)
     override fun onUpgrade(db:SQLiteDatabase,oldVersion:Int,newVersion:Int) {
         for(i in oldVersion+1..newVersion) {
             val file="db/"+i.toString().padStart(3,'0')+".sql"
@@ -24,7 +24,7 @@ internal class Catalog(private val ctx:Context):SQLiteOpenHelper(ctx,"catalog.db
     }
 
     private fun download():JSONObject {
-        val c=URL("https://nihval.github.io/GeoKras/api/v1/places.json?catalog=17b&client="+BuildConfig.VERSION_NAME).openConnection() as HttpURLConnection
+        val c=URL("https://nihval.github.io/GeoKras/api/v1/places.json?catalog=18a&client="+BuildConfig.VERSION_NAME).openConnection() as HttpURLConnection
         try {
             c.connectTimeout=8000
             c.readTimeout=12000
@@ -76,6 +76,11 @@ internal class Catalog(private val ctx:Context):SQLiteOpenHelper(ctx,"catalog.db
                 row.put("lat",p.getDouble("lat"))
                 row.put("lon",p.getDouble("lon"))
                 db.insertOrThrow("places",null,row)
+                val en=ContentValues()
+                en.put("place_id",p.getString("id"))
+                for(key in listOf("name_en","address_en","summary_en","description_en","category_en"))
+                    if(!p.isNull(key))en.put(key,p.getString(key))
+                db.insertOrThrow("english",null,en)
                 val photos=p.getJSONArray("photos")
                 for(j in 0 until photos.length()){
                     val photo=photos.getJSONObject(j)
@@ -93,7 +98,7 @@ internal class Catalog(private val ctx:Context):SQLiteOpenHelper(ctx,"catalog.db
     ).use { it.moveToFirst();it.getInt(0) to it.getLong(1) }
 
     @Synchronized fun seedIfNeeded(){
-        if(current().first<=1){
+        if(current().first<=1 || readableDatabase.rawQuery("SELECT count(*) FROM english",null).use{it.moveToFirst();it.getInt(0)==0}){
             val seed=ctx.assets.open("api/v1/places.json").bufferedReader().use { JSONObject(it.readText()) }
             replace(seed,0L)
         }
@@ -101,21 +106,24 @@ internal class Catalog(private val ctx:Context):SQLiteOpenHelper(ctx,"catalog.db
 
     fun places():List<Place> {
         val sql="""SELECT p.id,p.name,c.name,p.summary,p.address,p.description,p.source,
-            f.url,f.credit,f.license,f.source FROM places p JOIN categories c ON c.id=p.category_id
+            f.url,f.credit,f.license,f.source,p.lat,p.lon,e.name_en,e.category_en,e.summary_en,e.address_en,e.description_en
+            FROM places p LEFT JOIN english e ON e.place_id=p.id JOIN categories c ON c.id=p.category_id
             LEFT JOIN photos f ON f.id=(SELECT id FROM photos WHERE place_id=p.id ORDER BY id LIMIT 1)
             ORDER BY p.name"""
         return readableDatabase.rawQuery(sql,null).use { rows ->
             val list=mutableListOf<Place>()
             while(rows.moveToNext()){
                 fun field(i:Int)=rows.getString(i).orEmpty()
-                list.add(Place(field(0),field(1),field(2),field(3),field(4),field(5),
-                    field(6),field(7),field(8),field(9),field(10)))
+                val english=ctx.resources.configuration.locales[0].language=="en"
+                fun local(i:Int)=if(english)field(i+12).ifBlank{field(i)} else field(i)
+                list.add(Place(field(0),local(1),local(2),local(3),local(4),local(5),
+                    field(6),field(7),field(8),field(9),field(10),rows.getDouble(11),rows.getDouble(12),if(english)field(1) else field(13),field(2)))
             }
-            list
+            list.sortedBy{it.name}
         }
     }
     private val worker=Executors.newSingleThreadExecutor()
-    @Volatile var status="Проверяем локальную копию…"
+    @Volatile var status=ctx.getString(R.string.catalog_checking_local_data)
         private set
     fun sync(force:Boolean,done:()->Unit){
         worker.execute{
@@ -125,22 +133,18 @@ internal class Catalog(private val ctx:Context):SQLiteOpenHelper(ctx,"catalog.db
                 var message=""
                 if(force||last==0L||System.currentTimeMillis()-last !in 0L until 21600000L){
                     try{ replace(download()) }
-                    catch(_:EmptyCatalog){message="Сервер вернул пустой каталог."}
-                    catch(_:SocketTimeoutException){message="Сервер не ответил вовремя."}
-                    catch(_:java.io.IOException){message="Нет связи с каталогом."}
-                    catch(_:Exception){message="Не удалось проверить данные каталога."}
+                    catch(_:EmptyCatalog){message=ctx.getString(R.string.catalog_the_server_returned_an_empty_catalogue)}
+                    catch(_:SocketTimeoutException){message=ctx.getString(R.string.catalog_the_server_timed_out)}
+                    catch(_:java.io.IOException){message=ctx.getString(R.string.catalog_cannot_connect_to_the_catalogue)}
+                    catch(_:Exception){message=ctx.getString(R.string.catalog_could_not_validate_catalogue_data)}
                 }
                 val (count,updated)=current()
-                val summary=if(count==0)"Нет сохранённых мест. Проверьте сеть и повторите загрузку."
-                    else if(updated==0L)"Встроенный каталог · мест: $count"
-                    else "Мест на устройстве: $count\nПоследнее обновление: "+DateFormat.getDateTimeInstance(DateFormat.SHORT,DateFormat.SHORT).format(Date(updated))
-                val preview=readableDatabase.rawQuery("SELECT name FROM places ORDER BY name LIMIT 3",null).use { rows ->
-                    val names=mutableListOf<String>()
-                    while(rows.moveToNext())names.add(rows.getString(0))
-                    names.joinToString(" · ")
-                }
+                val summary=if(count==0)ctx.getString(R.string.catalog_no_places_saved_check_your_connection_an)
+                    else if(updated==0L)ctx.getString(R.string.catalog_built_in_catalogue_places_d,count)
+                    else ctx.getString(R.string.catalog_places_on_device_d_nlast_updated,count)+DateFormat.getDateTimeInstance(DateFormat.SHORT,DateFormat.SHORT,ctx.resources.configuration.locales[0]).format(Date(updated))
+                val preview=places().take(3).joinToString(" · "){it.name}
                 listOf(message,summary,preview).filter{it.isNotBlank()}.joinToString("\n")
-            }.getOrDefault("Локальная база недоступна. Повторите загрузку.")
+            }.getOrDefault(ctx.getString(R.string.catalog_local_storage_unavailable_try_again))
             done()
         }
     }

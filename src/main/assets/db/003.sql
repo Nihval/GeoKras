@@ -1,0 +1,1 @@
+CREATE TABLE english(place_id TEXT PRIMARY KEY REFERENCES places(id) ON DELETE CASCADE,name_en TEXT,address_en TEXT,summary_en TEXT,description_en TEXT,category_en TEXT);

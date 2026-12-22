@@ -9,6 +9,11 @@
   "lon": 92.91239,
   "source": "https://ru.wikipedia.org/?curid=1964994",
   "updated_at": "2026-12-23T01:12:39.7807305",
+  "name_en": "Saint Sarkis Church",
+  "address_en": "3 Molokova Street, Krasnoyarsk",
+  "summary_en": "An Armenian church with a conical dome",
+  "description_en": "The first Armenian Apostolic church east of the Urals is easy to recognise by its stone walls and conical dome.",
+  "category_en": "Architecture",
   "photos": [
     {
       "id": "10",

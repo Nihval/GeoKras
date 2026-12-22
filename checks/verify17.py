@@ -22,4 +22,7 @@ for i,name,cat,lat,lon in rows:
     card=json.loads((root/f'docs/api/v1/places/{i}.json').read_text(encoding='utf8'))
     assert card['photos'][0]['credit'] and card['photos'][0]['license']
     assert (root/f'docs/images/{i}.jpg').read_bytes().startswith(b'\xff\xd8')
+en=db.execute("SELECT p.id,p.name,c.name,e.name_en,e.category_en FROM places p JOIN categories c ON p.category_id=c.id JOIN english e ON e.place_id=p.id").fetchall()
+assert len(en)==len(rows)==20
+(root/'build/search.tsv').write_text(''.join('\t'.join(row)+'\n' for row in en),encoding='utf8')
 print(len(rows),'connected walking destinations with photos')

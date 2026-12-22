@@ -14,14 +14,14 @@ import android.view.inputmethod.EditorInfo
 import android.widget.*
 import java.util.concurrent.Executors
 
-class PlacesActivity:Activity() {
-    private val catalog by lazy { Catalog(applicationContext) }
+class PlacesActivity:GeoActivity() {
+    private val catalog by lazy { Catalog(this) }
     private val io=Executors.newSingleThreadExecutor()
     private val images=LruCache<String,Bitmap>(15)
-    private val dark=0xff10353b.toInt()
-    private val teal=0xff086c60.toInt()
-    private val grey=0xff48636a.toInt()
-    private val pale=0xffedf4f3.toInt()
+    private val dark get()=getColor(R.color.ink)
+    private val teal get()=getColor(R.color.accent)
+    private val grey get()=getColor(R.color.muted)
+    private val pale get()=getColor(R.color.page)
     private val prefs by lazy { getSharedPreferences("catalog_view",MODE_PRIVATE) }
     private var all=listOf<Place>()
     private var category:String?=null
@@ -40,22 +40,22 @@ class PlacesActivity:Activity() {
     }
     private fun action(s:String,fn:()->Unit)=title(s,14,teal,true).apply{
         gravity=Gravity.CENTER;minHeight=dp(44);setPadding(dp(13),0,dp(13),0)
-        background=bg(Color.WHITE,18);isFocusable=true;setOnClickListener{fn()}
+        background=bg(getColor(R.color.surface),18);isFocusable=true;setOnClickListener{fn()}
     }
     override fun onCreate(state:Bundle?){
         super.onCreate(state)
-        window.statusBarColor=dark
+        window.statusBarColor=getColor(R.color.header)
         val root=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setBackgroundColor(pale)}
         val top=LinearLayout(this).apply{
-            setBackgroundColor(dark);gravity=Gravity.CENTER_VERTICAL;setPadding(dp(10),dp(10),dp(12),dp(10))
-            addView(action("‹  Карта"){finish()})
-            addView(title("Каталог",22,Color.WHITE,true).apply{gravity=Gravity.CENTER},LinearLayout.LayoutParams(0,-2,1f))
+            setBackgroundColor(getColor(R.color.header));gravity=Gravity.CENTER_VERTICAL;setPadding(dp(10),dp(10),dp(12),dp(10))
+            addView(action(getString(R.string.placesactivity_map)){finish()})
+            addView(title(getString(R.string.placesactivity_catalogue),22,Color.WHITE,true).apply{gravity=Gravity.CENTER},LinearLayout.LayoutParams(0,-2,1f))
             addView(ImageView(this@PlacesActivity).apply{setImageResource(R.drawable.brand)},dp(40),dp(40))
         }
         root.addView(top,-1,-2)
         query=EditText(this).apply{
-            hint="Поиск по названию";textSize=16f;setTextColor(dark);setHintTextColor(grey)
-            background=bg(Color.WHITE,14);setPadding(dp(14),0,dp(10),0)
+            hint=getString(R.string.placesactivity_search_by_name);textSize=16f;setTextColor(dark);setHintTextColor(grey)
+            background=bg(getColor(R.color.surface),14);setPadding(dp(14),0,dp(10),0)
             setSingleLine();imeOptions=EditorInfo.IME_ACTION_SEARCH
             setText(prefs.getString("query",""))
             setOnEditorActionListener { _,_,_ -> hideKeyboard();true }
@@ -65,11 +65,11 @@ class PlacesActivity:Activity() {
         root.addView(HorizontalScrollView(this).apply{
             isHorizontalScrollBarEnabled=false;setPadding(dp(12),0,dp(12),0);addView(categories)
         },-1,-2)
-        counter=title("Загрузка каталога…",14,grey,true)
+        counter=title(getString(R.string.placesactivity_loading_catalogue),14,grey,true)
         root.addView(LinearLayout(this).apply{
             gravity=Gravity.CENTER_VERTICAL;setPadding(dp(16),dp(4),dp(12),dp(4))
             addView(counter,LinearLayout.LayoutParams(0,-2,1f))
-            addView(action("Сбросить"){
+            addView(action(getString(R.string.placesactivity_reset)){
                 category=null;query.setText("");hideKeyboard();paintChips();filter()
             }.apply{background=null})
         },-1,-2)
@@ -94,12 +94,14 @@ class PlacesActivity:Activity() {
             runOnUiThread{
                 if(isDestroyed||isFinishing)return@runOnUiThread
                 all=rows
-                if(all.none{it.category==category})category=null
-                for(cat in listOf<String?>(null)+all.map{it.category}.distinct().sorted()){
-                    val chip=action(cat?:"Все"){category=cat;paintChips();filter();hideKeyboard()}
+                if(all.none{it.group==category})category=null
+                for(cat in listOf<String?>(null)+all.map{it.group}.distinct().sorted()){
+                    val chip=action(all.firstOrNull{it.group==cat}?.category?:getString(R.string.placesactivity_all)){category=cat;paintChips();filter();hideKeyboard()}
                     chip.tag=cat
                     categories.addView(chip,LinearLayout.LayoutParams(-2,-2).apply{marginEnd=dp(7)})
                 }
+                val initial=state?.getString("detail")?:if(state==null)intent.getStringExtra("place") else null
+                all.firstOrNull{initial!=null&&it.id==initial}?.let{showPlace(it)}
                 ready=true;paintChips();filter()
                 results.setSelectionFromTop(prefs.getInt("position",0).coerceIn(0,maxOf(0,adapter.count-1)),prefs.getInt("offset",0))
             }
@@ -113,42 +115,76 @@ class PlacesActivity:Activity() {
             val chip=categories.getChildAt(i) as TextView
             val selected=chip.tag==category
             chip.isSelected=selected
-            chip.background=bg(if(selected)teal else Color.WHITE,20)
-            chip.setTextColor(if(selected)Color.WHITE else dark)
+            chip.background=bg(if(selected)teal else getColor(R.color.surface),20)
+            chip.setTextColor(if(selected)getColor(R.color.on_accent) else dark)
         }
     }
     private fun filter(){
         adapter.items=all.matching(query.text.toString(),category)
         adapter.notifyDataSetChanged()
         results.setSelection(0)
-        counter.text="Найдено: ${adapter.count} из ${all.size}"
+        counter.text=getString(R.string.placesactivity_found_d_of_d,adapter.count,all.size)
         empty.visibility=if(adapter.count==0)View.VISIBLE else View.GONE
-        empty.text=if(all.isEmpty())"Каталог недоступен. Обновите данные в настройках карты."
-            else "Мест не найдено. Измените запрос или сбросьте фильтры."
+        empty.text=if(all.isEmpty())getString(R.string.placesactivity_catalogue_unavailable_refresh_it_in_map)
+            else getString(R.string.placesactivity_no_places_found_change_your_search_or_re)
     }
     private fun open(url:String){
         if(url.startsWith("https://"))runCatching{startActivity(Intent(Intent.ACTION_VIEW,Uri.parse(url)))}
     }
+    private var detail:String?=null
+    override fun onSaveInstanceState(outState:Bundle){
+        outState.putString("detail",detail)
+        super.onSaveInstanceState(outState)
+    }
+    @android.annotation.SuppressLint("MissingPermission")
+    private fun distance(p:Place):String {
+        val missing=getString(R.string.placesactivity_distance_unavailable)
+        val lm=getSystemService(android.location.LocationManager::class.java)?:return missing
+        val now=android.os.SystemClock.elapsedRealtimeNanos()
+        val fix=runCatching{lm.getProviders(true).mapNotNull{provider->
+            runCatching{lm.getLastKnownLocation(provider)}.getOrNull()
+        }.filter{now-it.elapsedRealtimeNanos in 0L..60_000_000_000L}.maxByOrNull{it.elapsedRealtimeNanos}}.getOrNull()?:return missing
+        val d=FloatArray(1)
+        android.location.Location.distanceBetween(fix.latitude,fix.longitude,p.lat,p.lon,d)
+        return getString(R.string.placesactivity_straight_line)+if(d[0]<1000)getString(R.string.placesactivity_f_m).format(resources.configuration.locales[0],d[0]) else getString(R.string.placesactivity_f_km).format(resources.configuration.locales[0],d[0]/1000)
+    }
     private fun showPlace(p:Place){
         hideKeyboard()
+        detail=p.id
+        val photo=ImageView(this).apply{
+            scaleType=ImageView.ScaleType.CENTER_CROP
+            contentDescription=p.name
+            setImageResource(R.drawable.brand)
+        }
+        io.execute{
+            val bmp=images.get(p.id)?:runCatching{assets.open("images/"+p.id+".jpg").use{BitmapFactory.decodeStream(it)}}.getOrNull()
+            if(bmp!=null)runOnUiThread{if(!isDestroyed)photo.setImageBitmap(bmp)}
+        }
         val body=LinearLayout(this).apply{
             orientation=LinearLayout.VERTICAL;setPadding(dp(20),dp(10),dp(20),dp(12))
+            addView(photo,-1,dp(155))
+            addView(title(distance(p),15,dark,true).apply{setPadding(0,dp(12),0,dp(6))})
             addView(title(p.address,15,teal,true))
             addView(title(p.history,16,dark).apply{setPadding(0,dp(12),0,dp(12))})
-            addView(action("Источник сведений"){open(p.source)})
+            addView(action(getString(R.string.placesactivity_information_source)){open(p.source)})
             if(p.credit.isNotEmpty()){
-                addView(title("Фото · "+p.credit+" · "+p.license,13,grey))
-                addView(action("Фотография на Wikimedia Commons"){open(p.photoSource)})
+                addView(title(getString(R.string.placesactivity_photo)+p.credit+" · "+p.license,13,grey))
+                addView(action(getString(R.string.placesactivity_photo_on_wikimedia_commons)){open(p.photoSource)})
                 val license=when(p.license){
                     "CC0"->"publicdomain/zero/1.0"
                     "Public domain"->"publicdomain/mark/1.0"
                     else->"licenses/"+p.license.removePrefix("CC ").lowercase().replace(" ","/")
                 }
-                addView(action("Условия использования"){open("https://creativecommons.org/$license/")})
+                addView(action(getString(R.string.placesactivity_terms_of_use)){open("https://creativecommons.org/$license/")})
             }
         }
         AlertDialog.Builder(this).setTitle(p.name).setView(ScrollView(this).apply{addView(body)})
-            .setPositiveButton("Закрыть",null).show()
+            .setPositiveButton(getString(R.string.placesactivity_show_on_map)){_,_->
+                setResult(RESULT_OK,Intent().putExtra("place",p.id));finish()
+            }.setNegativeButton(getString(R.string.placesactivity_close),null).setOnDismissListener{
+                detail=null
+                if(!isDestroyed&&intent.hasExtra("place")&&intent.getStringExtra("place")!=null&&!isChangingConfigurations)finish()
+            }.show()
     }
     private inner class Holder {
         val image=ImageView(this@PlacesActivity).apply{scaleType=ImageView.ScaleType.CENTER_CROP}
@@ -156,7 +192,7 @@ class PlacesActivity:Activity() {
         val name=title("",17,dark,true)
         val summary=title("",14,grey)
         val root=LinearLayout(this@PlacesActivity).apply{
-            orientation=LinearLayout.VERTICAL;background=bg(Color.WHITE,16)
+            orientation=LinearLayout.VERTICAL;background=bg(getColor(R.color.surface),16)
             clipToOutline=true
             addView(image,-1,dp(145))
             for(v in listOf(type,name,summary)){
@@ -174,7 +210,7 @@ class PlacesActivity:Activity() {
             val h=old?.tag as? Holder ?: Holder().also{it.root.tag=it}
             val p=items[i]
             h.type.text=p.category;h.name.text=p.name;h.summary.text=p.summary
-            h.image.tag=p.id
+            h.image.contentDescription=p.name;h.image.tag=p.id
             val cached=images.get(p.id)
             if(cached!=null)h.image.setImageBitmap(cached)
             else{

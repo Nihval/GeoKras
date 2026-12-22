@@ -19,6 +19,8 @@ def build(path=':memory:', records=None):
         for record in records:
             db.execute("INSERT OR IGNORE INTO categories VALUES(:category_id,:category_name)",record)
             db.execute("INSERT INTO places VALUES(:id,:category_id,:name,:summary,:description,:address,:lat,:lon,:source,:updated_at)",record)
+            if record.get('name_en'):
+                db.execute("INSERT INTO english VALUES(:id,:name_en,:address_en,:summary_en,:description_en,:category_en)",record)
             for photo in record.get('photos',[]):
                 if photo['place_id']!=record['id']:
                     raise ValueError('Photo mismatch')
@@ -30,7 +32,9 @@ def resources(db):
     def rows(sql, *args):
         return [dict(row) for row in db.execute(sql,args)]
     categories=rows('SELECT * FROM categories ORDER BY id')
-    places=rows('SELECT * FROM places ORDER BY id')
+    places=rows('SELECT p.*,e.name_en,e.address_en,e.summary_en,e.description_en,e.category_en FROM places p LEFT JOIN english e ON e.place_id=p.id ORDER BY p.id')
+    for c in categories:
+        c['name_en']=next((p['category_en'] for p in places if p['category_id']==c['id']),None)
     if not places:
         raise ValueError('Refusing to replace catalog with empty data')
     result={'categories.json':{'categories':categories}}

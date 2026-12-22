@@ -15,6 +15,40 @@ class MapPane(ctx:Context,val changed:()->Unit):View(ctx) {
     val points=mutableListOf<Pt>()
     var line=listOf<Pt>()
     var manualMove:()->Unit={}
+    var attractions=listOf<Place>()
+        set(value){field=value;invalidate()}
+    var onPlace:(Place)->Unit={}
+    var selected:String?=null
+    fun focusPlace(p:Place){
+        manualMove()
+        selected=p.id
+        center=Pt(p.lat,p.lon)
+        zoom=17.0
+        invalidate()
+    }
+    private fun marker(p:Place)=screen(Pt(p.lat,p.lon)).apply{y-=14*dp}
+    private fun nearby(a:Float,b:Float)=attractions.hits(a,b,dp){p->
+        val q=marker(p)
+        q.x to q.y
+    }
+    private fun landmarks(c:Canvas){
+        for(place in attractions.sortedBy{it.id==selected}){
+            val q=marker(place)
+            val r=if(place.id==selected)15*dp else 11*dp
+            ink.color=Color.WHITE
+            c.drawCircle(q.x,q.y,r+2*dp,ink)
+            ink.color=context.getColor(R.color.pin)
+            c.drawCircle(q.x,q.y,r,ink)
+            val tip=Path().apply{
+                moveTo(q.x-6*dp,q.y+7*dp);lineTo(q.x,q.y+14*dp)
+                lineTo(q.x+6*dp,q.y+7*dp);close()
+            }
+            c.drawPath(tip,ink)
+            ink.color=Color.WHITE;ink.textAlign=Paint.Align.CENTER;ink.textSize=14*dp
+            c.drawText("★",q.x,q.y+5*dp,ink)
+            if(place.id==selected)label(c,place.name,q.x,q.y-21*dp)
+        }
+    }
     private var fix:Position?=null
     fun position(p:Position?,recenter:Boolean){
         if(fix==p&&!recenter)return
@@ -76,7 +110,7 @@ class MapPane(ctx:Context,val changed:()->Unit):View(ctx) {
         io.execute {
             val img=runCatching {
                 val c=URL("https://tile.openstreetmap.org/$key.png").openConnection()
-                c.setRequestProperty("User-Agent","GeoKras/1.7.0 (+https://github.com/Nihval/GeoKras)")
+                c.setRequestProperty("User-Agent","GeoKras/1.8.0 (+https://github.com/Nihval/GeoKras)")
                 c.connectTimeout=6000;c.readTimeout=9000
                 c.getInputStream().use { BitmapFactory.decodeStream(it) }
             }.getOrNull()
@@ -103,17 +137,17 @@ class MapPane(ctx:Context,val changed:()->Unit):View(ctx) {
                 val a=(i*size-left).toFloat();val b=(j*size-top).toFloat()
                 c.drawBitmap(img,null,RectF(a,b,a+size.toFloat()+.6f,b+size.toFloat()+.6f),ink)
             }
-        if(offline)label(c,"Карта недоступна · повторяем",width/2f,25*dp)
+        if(offline)label(c,context.getString(R.string.mappane_map_unavailable_retrying),width/2f,25*dp)
     }
     private fun label(c:Canvas,s:String,x:Float,y:Float){
         ink.textAlign=Paint.Align.CENTER;ink.textSize=12*dp;ink.style=Paint.Style.FILL
         ink.color=Color.WHITE
         val w=ink.measureText(s)/2+5*dp
         c.drawRect(x-w,y-14*dp,x+w,y+4*dp,ink)
-        ink.color=0xff173940.toInt();c.drawText(s,x,y,ink)
+        ink.color=0xff122630.toInt();c.drawText(s,x,y,ink)
     }
     override fun onDraw(c:Canvas){
-        c.drawColor(0xffe6efeb.toInt())
+        c.drawColor(context.getColor(R.color.page))
         if(!scheme)backgroundMap(c)
         ink.strokeCap=Paint.Cap.ROUND;ink.strokeJoin=Paint.Join.ROUND
         if(scheme)for((a,b) in links+(1 to 4)){
@@ -127,13 +161,14 @@ class MapPane(ctx:Context,val changed:()->Unit):View(ctx) {
         line.forEachIndexed { i,p->val pos=screen(p);if(i==0)path.moveTo(pos.x,pos.y) else path.lineTo(pos.x,pos.y) }
         ink.style=Paint.Style.STROKE
         ink.strokeWidth=8*dp;ink.color=Color.WHITE;c.drawPath(path,ink)
-        ink.strokeWidth=5*dp;ink.color=0xff00796a.toInt();c.drawPath(path,ink)
+        ink.strokeWidth=5*dp;ink.color=context.getColor(R.color.pin);c.drawPath(path,ink)
         ink.style=Paint.Style.FILL
+        if(!scheme)landmarks(c)
         if(!scheme)fix?.let {drawFix(c,it)}
         (if(scheme)nodes else points).forEachIndexed { i,p->
             val pos=screen(p)
             ink.color=Color.WHITE;c.drawCircle(pos.x,pos.y,18*dp,ink)
-            ink.color=if(scheme&&p !in points)0xff647d80.toInt() else 0xff0a4548.toInt()
+            ink.color=if(scheme&&p !in points)0xff647d80.toInt() else 0xff122630.toInt()
             c.drawCircle(pos.x,pos.y,16*dp,ink)
             ink.color=Color.WHITE;ink.textSize=14*dp;ink.textAlign=Paint.Align.CENTER
             c.drawText(if(scheme)('A'+i).toString() else (i+1).toString(),pos.x,pos.y+5*dp,ink)
@@ -181,7 +216,15 @@ class MapPane(ctx:Context,val changed:()->Unit):View(ctx) {
             MotionEvent.ACTION_UP->{
                 if(!multi&&!moved){
                     if(scheme&&drag>=0&&points.lastOrNull()!=nodes[drag])points.add(nodes[drag])
-                    if(!scheme&&drag<0)points.add(at(a,b))
+                    if(!scheme){
+                        val hits=nearby(a,b)
+                        if(hits.isNotEmpty()){
+                            if(hits.size==1)onPlace(hits.first())
+                            else android.app.AlertDialog.Builder(context).setItems(hits.map{it.name}.toTypedArray()){_,i->onPlace(hits[i])}.show()
+                            return true
+                        }
+                        if(drag<0)points.add(at(a,b))
+                    }
                     changed()
                 }else if(moved&&drag>=0)changed()
             }
