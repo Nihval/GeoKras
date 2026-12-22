@@ -76,7 +76,7 @@ class MapPane(ctx:Context,val changed:()->Unit):View(ctx) {
         io.execute {
             val img=runCatching {
                 val c=URL("https://tile.openstreetmap.org/$key.png").openConnection()
-                c.setRequestProperty("User-Agent","GeoKras/1.6.0 (+https://github.com/Nihval/GeoKras)")
+                c.setRequestProperty("User-Agent","GeoKras/1.7.0 (+https://github.com/Nihval/GeoKras)")
                 c.connectTimeout=6000;c.readTimeout=9000
                 c.getInputStream().use { BitmapFactory.decodeStream(it) }
             }.getOrNull()

@@ -62,13 +62,14 @@ class CatalogTests(unittest.TestCase):
     def test_https(self):
         url='https://nihval.github.io/GeoKras/api/v1/'
         for path,expected in resources(self.db).items():
-            req=urllib.request.Request(url+path+'?client=1.7.0',headers={'User-Agent':'GeoKras/1.7.0','Accept':'application/json'})
+            req=urllib.request.Request(url+path+'?catalog=17b&client=1.7.0',headers={'User-Agent':'GeoKras/1.7.0','Accept':'application/json'})
             with urllib.request.urlopen(req,timeout=20) as res:
                 self.assertEqual(res.status,200)
                 self.assertEqual(res.headers.get_content_type(),'application/json')
                 self.assertEqual(json.load(res),expected)
         with self.assertRaises(urllib.error.HTTPError) as err:
             urllib.request.urlopen(url+'places/not-a-real-id.json',timeout=20)
+        self.addCleanup(err.exception.close)
         self.assertEqual(err.exception.code,404)
         self.assertEqual(json.load(err.exception),{'error':'not_found','status':404})
 

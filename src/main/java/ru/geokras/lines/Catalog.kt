@@ -24,7 +24,7 @@ internal class Catalog(private val ctx:Context):SQLiteOpenHelper(ctx,"catalog.db
     }
 
     private fun download():JSONObject {
-        val c=URL("https://nihval.github.io/GeoKras/api/v1/places.json?client="+BuildConfig.VERSION_NAME).openConnection() as HttpURLConnection
+        val c=URL("https://nihval.github.io/GeoKras/api/v1/places.json?catalog=17b&client="+BuildConfig.VERSION_NAME).openConnection() as HttpURLConnection
         try {
             c.connectTimeout=8000
             c.readTimeout=12000
@@ -57,7 +57,7 @@ internal class Catalog(private val ctx:Context):SQLiteOpenHelper(ctx,"catalog.db
         }
     }
 
-    internal fun replace(data:JSONObject) {
+    internal fun replace(data:JSONObject,stamp:Long=System.currentTimeMillis()) {
         require(data.getInt("schema")==1)
         val cats=data.getJSONArray("categories")
         val places=data.getJSONArray("places")
@@ -83,7 +83,7 @@ internal class Catalog(private val ctx:Context):SQLiteOpenHelper(ctx,"catalog.db
                     db.insertOrThrow("photos",null,photo.fields("id","place_id","url","credit","source","license"))
                 }
             }
-            db.execSQL("INSERT OR REPLACE INTO sync_state VALUES(1,?)",arrayOf(System.currentTimeMillis()))
+            db.execSQL("INSERT OR REPLACE INTO sync_state VALUES(1,?)",arrayOf(stamp))
             db.setTransactionSuccessful()
         }finally{db.endTransaction()}
     }
@@ -92,12 +92,35 @@ internal class Catalog(private val ctx:Context):SQLiteOpenHelper(ctx,"catalog.db
         "SELECT count(*), coalesce((SELECT synced_at FROM sync_state WHERE id=1),0) FROM places",null
     ).use { it.moveToFirst();it.getInt(0) to it.getLong(1) }
 
+    @Synchronized fun seedIfNeeded(){
+        if(current().first<=1){
+            val seed=ctx.assets.open("api/v1/places.json").bufferedReader().use { JSONObject(it.readText()) }
+            replace(seed,0L)
+        }
+    }
+
+    fun places():List<Place> {
+        val sql="""SELECT p.id,p.name,c.name,p.summary,p.address,p.description,p.source,
+            f.url,f.credit,f.license,f.source FROM places p JOIN categories c ON c.id=p.category_id
+            LEFT JOIN photos f ON f.id=(SELECT id FROM photos WHERE place_id=p.id ORDER BY id LIMIT 1)
+            ORDER BY p.name"""
+        return readableDatabase.rawQuery(sql,null).use { rows ->
+            val list=mutableListOf<Place>()
+            while(rows.moveToNext()){
+                fun field(i:Int)=rows.getString(i).orEmpty()
+                list.add(Place(field(0),field(1),field(2),field(3),field(4),field(5),
+                    field(6),field(7),field(8),field(9),field(10)))
+            }
+            list
+        }
+    }
     private val worker=Executors.newSingleThreadExecutor()
     @Volatile var status="Проверяем локальную копию…"
         private set
     fun sync(force:Boolean,done:()->Unit){
         worker.execute{
             status=runCatching {
+                seedIfNeeded()
                 val last=current().second
                 var message=""
                 if(force||last==0L||System.currentTimeMillis()-last !in 0L until 21600000L){
@@ -109,6 +132,7 @@ internal class Catalog(private val ctx:Context):SQLiteOpenHelper(ctx,"catalog.db
                 }
                 val (count,updated)=current()
                 val summary=if(count==0)"Нет сохранённых мест. Проверьте сеть и повторите загрузку."
+                    else if(updated==0L)"Встроенный каталог · мест: $count"
                     else "Мест на устройстве: $count\nПоследнее обновление: "+DateFormat.getDateTimeInstance(DateFormat.SHORT,DateFormat.SHORT).format(Date(updated))
                 val preview=readableDatabase.rawQuery("SELECT name FROM places ORDER BY name LIMIT 3",null).use { rows ->
                     val names=mutableListOf<String>()

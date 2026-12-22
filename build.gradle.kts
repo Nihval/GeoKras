@@ -6,10 +6,13 @@ android {
         applicationId = "ru.geokras.lines"
         minSdk = 26
         targetSdk = 34
-        versionCode = 7
-        versionName = "1.6.0"
+        versionCode = 8
+        versionName = "1.7.0"
     }
+    androidResources { ignoreAssetsPattern = "*.html:.nojekyll" }
     buildFeatures { buildConfig = true }
 }
 
 apply(from = "pack.gradle.kts")
+
+android.sourceSets["main"].assets.srcDir("docs")

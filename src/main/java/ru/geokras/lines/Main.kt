@@ -93,7 +93,9 @@ class Main:Activity(){
         val root=col()
         val top=col().apply{setBackgroundColor(dark);setPadding(dp(8),dp(4),dp(8),dp(8))}
         top.addView(row().apply{
-            cell(text("GeoKras",23).apply{setTextColor(Color.WHITE)},1.8f)
+            addView(ImageView(this@Main).apply{setImageResource(R.drawable.brand)},LinearLayout.LayoutParams(dp(32),dp(32)))
+            cell(text("GeoKras",18).apply{setTextColor(Color.WHITE);setSingleLine();setAutoSizeTextTypeUniformWithConfiguration(11,18,1,2)},1.2f)
+            cell(button("Каталог"){startActivity(Intent(this@Main,PlacesActivity::class.java))})
             cell(button("История"){history()})
         })
         top.addView(row().apply{labels.forEachIndexed{i,s->
