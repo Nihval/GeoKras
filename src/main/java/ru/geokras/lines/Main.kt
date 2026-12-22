@@ -27,6 +27,25 @@ class Main:Activity(){
         super.onRequestPermissionsResult(code,permissions,results)
         if(code==150)geoControl.permissionResult()
     }
+    private val catalog by lazy { Catalog(applicationContext) }
+    private var catalogStatus:TextView?=null
+    private var reloadButton:Button?=null
+    private var syncing=false
+    private fun syncCatalog(force:Boolean){
+        if(syncing)return
+        syncing=true
+        reloadButton?.isEnabled=false
+        catalogStatus?.text="Обновляем каталог…"
+        catalog.sync(force){
+            runOnUiThread{
+                if(!isDestroyed){
+                    syncing=false
+                    reloadButton?.isEnabled=true
+                    catalogStatus?.text=catalog.status
+                }
+            }
+        }
+    }
     private val pool=Executors.newFixedThreadPool(2)
     private val router by lazy { Router(assets.open("graph.bin").use{it.readBytes()}) }
     private val repo="Nihval/GeoKras"
@@ -121,6 +140,7 @@ class Main:Activity(){
         })
         root.addView(panel)
         setContentView(root)
+        syncCatalog(false)
         val draft=prefs.getString("draft",null)
         if(draft!=null)restore(JSONObject(draft)) else select(0)
     }
@@ -250,6 +270,11 @@ class Main:Activity(){
         box.addView(spinner)
         box.addView(text("На лестницах скорость снижена на 40%. Сеть Красноярска от 22.12.2026. Данные могут быть неполными.",13))
         box.addView(button("© OpenStreetMap · ODbL"){open("https://www.openstreetmap.org/copyright")})
+        box.addView(text("Данные каталога",17))
+        catalogStatus=text(if(syncing)"Обновляем каталог…" else catalog.status,13)
+        box.addView(catalogStatus)
+        reloadButton=button("Обновить каталог"){syncCatalog(true)}.apply{isEnabled=!syncing}
+        box.addView(reloadButton)
         box.addView(text("GeoKras "+BuildConfig.VERSION_NAME,17))
         box.addView(button("Проверить обновления"){checkUpdates()})
         box.addView(button("GitHub · Nihval/GeoKras"){open("https://github.com/"+repo)})
@@ -270,7 +295,7 @@ class Main:Activity(){
         }
     }
     override fun onPause(){foreground=false;geoControl.visible(false);prefs.edit().putString("draft",snapshot().toString()).apply();super.onPause()}
-    override fun onDestroy(){map.stop();pool.shutdownNow();super.onDestroy()}
+    override fun onDestroy(){catalog.shutdown();map.stop();pool.shutdownNow();super.onDestroy()}
     private fun latest():JSONObject {
         val conn=URL("https://api.github.com/repos/"+repo+"/releases/latest").openConnection()
         conn.connectTimeout=10000

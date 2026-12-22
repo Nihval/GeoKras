@@ -45,3 +45,9 @@
 kotlinc src/main/java/ru/geokras/lines/Position.kt checks/PositionChecks.kt -include-runtime -d build/position.jar
 java -jar build/position.jar
 ~~~
+
+## Каталог 1.6.0
+
+В настройках раздел «Данные каталога» показывает число мест, дату последней синхронизации и названия первых трёх записей. Данные загружаются в фоне при запуске, если копия отсутствует или старше шести часов. «Обновить каталог» повторяет запрос сразу. Существующий кеш сохраняется при сбое.
+
+[Схема SQL Server, публикация и контракт API](catalog/README.md) · [Публичный снимок](https://nihval.github.io/GeoKras/api/v1/places.json)
