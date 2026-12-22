@@ -7,13 +7,22 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / 'docs/api/v1'
 
-def build(path=':memory:'):
+def build(path=':memory:', records=None):
     db = sqlite3.connect(path)
     db.row_factory = sqlite3.Row
     db.execute('PRAGMA foreign_keys=ON')
     for migration in sorted((ROOT/'src/main/assets/db').glob('*.sql')):
         db.executescript(migration.read_text(encoding='utf-8'))
-    db.executescript((ROOT/'catalog/data.sql').read_text(encoding='utf-8'))
+    if records is None:
+        records=json.loads((ROOT/'build/catalog/published.json').read_text(encoding='utf-8'))
+    with db:
+        for record in records:
+            db.execute("INSERT OR IGNORE INTO categories VALUES(:category_id,:category_name)",record)
+            db.execute("INSERT INTO places VALUES(:id,:category_id,:name,:summary,:description,:address,:lat,:lon,:source,:updated_at)",record)
+            for photo in record.get('photos',[]):
+                if photo['place_id']!=record['id']:
+                    raise ValueError('Photo mismatch')
+                db.execute("INSERT INTO photos VALUES(:id,:place_id,:url,:credit,:source,:license)",photo)
     assert not db.execute('PRAGMA foreign_key_check').fetchall()
     return db
 
