@@ -1,0 +1,154 @@
+package ru.geokras.lines
+
+import android.content.Context
+import android.graphics.*
+import android.view.*
+import android.util.LruCache
+import java.net.URL
+import java.util.concurrent.Executors
+import kotlin.math.*
+
+data class Pt(val lat:Double,val lon:Double)
+val nodes=listOf(Pt(0.0,0.0),Pt(100.0,0.0),Pt(100.0,120.0),Pt(-100.0,0.0),Pt(-100.0,120.0),Pt(20.0,120.0))
+val links=listOf(0 to 1,1 to 2,2 to 5,0 to 3,3 to 4,4 to 5)
+class MapPane(ctx:Context,val changed:()->Unit):View(ctx) {
+    val points=mutableListOf<Pt>()
+    var line=listOf<Pt>()
+    var scheme=false
+    val dp=resources.displayMetrics.density
+    private val ink=Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+    private val tiles=object:LruCache<String,Bitmap>(64){}
+    private val pending=mutableSetOf<String>()
+    private val failed=mutableMapOf<String,Long>()
+    private val io=Executors.newFixedThreadPool(2)
+    private var center=Pt(56.01,92.86)
+    private var zoom=15.0
+    private val world get()=256.0*dp*2.0.pow(zoom)
+    private fun x(p:Pt)=(p.lon+180)/360
+    private fun y(p:Pt)=(1-asinh(tan(Math.toRadians(p.lat.coerceIn(-85.0,85.0))))/PI)/2
+    private fun geo(a:Double,b:Double)=Pt(Math.toDegrees(atan(sinh(PI*(1-2*b.coerceIn(.002,.998))))),a.coerceIn(0.0,1.0)*360-180)
+    private fun at(a:Float,b:Float)=geo(x(center)+(a-width/2f)/world,y(center)+(b-height/2f)/world)
+    private fun screen(p:Pt):PointF {
+        val scale=min((width-78*dp)/120,(height-60*dp)/200).coerceAtLeast(.1f)
+        return if(scheme) PointF(width/2f+((p.lon-60)*scale).toFloat(),height/2f-(p.lat*scale).toFloat())
+        else PointF(width/2f+((x(p)-x(center))*world).toFloat(),height/2f+((y(p)-y(center))*world).toFloat())
+    }
+    fun fit(){
+        if(points.isEmpty()||scheme)return
+        val a=points.minOf{ x(it) };val b=points.maxOf{ x(it) }
+        val c=points.minOf{ y(it) };val d=points.maxOf{ y(it) }
+        center=geo((a+b)/2,(c+d)/2)
+        zoom=log2(min((width/dp-70)/(b-a+1e-10),(height/dp-70)/(d-c+1e-10)).coerceAtLeast(1.0)/256).coerceIn(3.0,17.0)
+        invalidate()
+    }
+    private fun load(key:String){
+        if(pending.size>=8||key in pending||(failed[key]?:0L)>System.currentTimeMillis())return
+        pending.add(key)
+        io.execute {
+            val img=runCatching {
+                val c=URL("https://tile.openstreetmap.org/$key.png").openConnection()
+                c.setRequestProperty("User-Agent","GeoKras/1.4.0 (+https://github.com/Nihval/GeoKras)")
+                c.connectTimeout=6000;c.readTimeout=9000
+                c.getInputStream().use { BitmapFactory.decodeStream(it) }
+            }.getOrNull()
+            post {
+                pending.remove(key)
+                if(img!=null){tiles.put(key,img);failed.remove(key)}
+                else {failed[key]=System.currentTimeMillis()+15000;postInvalidateDelayed(15100)}
+                invalidate()
+            }
+        }
+    }
+    private fun backgroundMap(c:Canvas){
+        val z=zoom.roundToInt()
+        val n=1 shl z
+        val size=world/n
+        val left=x(center)*world-width/2
+        val top=y(center)*world-height/2
+        var offline=false
+        for(i in max(0,floor(left/size).toInt())..min(n-1,((left+width)/size).toInt()))
+            for(j in max(0,floor(top/size).toInt())..min(n-1,((top+height)/size).toInt())){
+                val key="$z/$i/$j"
+                val img=tiles.get(key)
+                if(img==null){if(key in failed)offline=true;load(key);continue}
+                val a=(i*size-left).toFloat();val b=(j*size-top).toFloat()
+                c.drawBitmap(img,null,RectF(a,b,a+size.toFloat()+.6f,b+size.toFloat()+.6f),ink)
+            }
+        if(offline)label(c,"Карта недоступна · повторяем",width/2f,25*dp)
+    }
+    private fun label(c:Canvas,s:String,x:Float,y:Float){
+        ink.textAlign=Paint.Align.CENTER;ink.textSize=12*dp;ink.style=Paint.Style.FILL
+        ink.color=Color.WHITE
+        val w=ink.measureText(s)/2+5*dp
+        c.drawRect(x-w,y-14*dp,x+w,y+4*dp,ink)
+        ink.color=0xff173940.toInt();c.drawText(s,x,y,ink)
+    }
+    override fun onDraw(c:Canvas){
+        c.drawColor(0xffe6efeb.toInt())
+        if(!scheme)backgroundMap(c)
+        ink.strokeCap=Paint.Cap.ROUND;ink.strokeJoin=Paint.Join.ROUND
+        if(scheme)for((a,b) in links+(1 to 4)){
+            val p=screen(nodes[a]);val q=screen(nodes[b])
+            ink.color=when { a==1&&b==4->0xffce6355.toInt();a==1->0xffe9ad41.toInt();else->0xffa3bbb7.toInt() }
+            ink.strokeWidth=8*dp
+            if(b==4&&a==1)ink.pathEffect=DashPathEffect(floatArrayOf(8*dp,8*dp),0f)
+            c.drawLine(p.x,p.y,q.x,q.y,ink);ink.pathEffect=null
+        }
+        val path=Path()
+        line.forEachIndexed { i,p->val pos=screen(p);if(i==0)path.moveTo(pos.x,pos.y) else path.lineTo(pos.x,pos.y) }
+        ink.style=Paint.Style.STROKE
+        ink.strokeWidth=8*dp;ink.color=Color.WHITE;c.drawPath(path,ink)
+        ink.strokeWidth=5*dp;ink.color=0xff00796a.toInt();c.drawPath(path,ink)
+        ink.style=Paint.Style.FILL
+        (if(scheme)nodes else points).forEachIndexed { i,p->
+            val pos=screen(p)
+            ink.color=Color.WHITE;c.drawCircle(pos.x,pos.y,18*dp,ink)
+            ink.color=if(scheme&&p !in points)0xff647d80.toInt() else 0xff0a4548.toInt()
+            c.drawCircle(pos.x,pos.y,16*dp,ink)
+            ink.color=Color.WHITE;ink.textSize=14*dp;ink.textAlign=Paint.Align.CENTER
+            c.drawText(if(scheme)('A'+i).toString() else (i+1).toString(),pos.x,pos.y+5*dp,ink)
+        }
+        if(!scheme)label(c,"© OpenStreetMap contributors",width/2f,height-6*dp)
+    }
+    private var drag=-1
+    private var px=0f
+    private var py=0f
+    private var moved=false
+    private var multi=false
+    private val pinch=ScaleGestureDetector(ctx,object:ScaleGestureDetector.SimpleOnScaleGestureListener(){
+        override fun onScale(d:ScaleGestureDetector):Boolean{
+            val p=at(d.focusX,d.focusY)
+            zoom=(zoom+log2(d.scaleFactor.toDouble())).coerceIn(3.0,19.0)
+            center=geo(x(p)-(d.focusX-width/2f)/world,y(p)-(d.focusY-height/2f)/world)
+            invalidate();return true
+        }
+    })
+    override fun onTouchEvent(e:MotionEvent):Boolean{
+        if(!scheme)pinch.onTouchEvent(e)
+        val a=e.x;val b=e.y
+        when(e.actionMasked){
+            MotionEvent.ACTION_DOWN->{
+                px=a;py=b;moved=false;multi=false
+                drag=(if(scheme)nodes else points).indexOfLast { val q=screen(it);hypot(q.x-a,q.y-b)<23*dp }
+            }
+            MotionEvent.ACTION_POINTER_DOWN->multi=true
+            MotionEvent.ACTION_MOVE->if(!multi&&!scheme&&(moved||hypot(px-a,py-b)>6*dp)){
+                moved=true
+                if(drag in points.indices){points[drag]=at(a,b);line=emptyList()}
+                else center=geo(x(center)+(px-a)/world,y(center)+(py-b)/world)
+                px=a;py=b;invalidate()
+            }
+            MotionEvent.ACTION_UP->{
+                if(!multi&&!moved){
+                    if(scheme&&drag>=0&&points.lastOrNull()!=nodes[drag])points.add(nodes[drag])
+                    if(!scheme&&drag<0)points.add(at(a,b))
+                    changed()
+                }else if(moved&&drag>=0)changed()
+            }
+            MotionEvent.ACTION_CANCEL->if(moved&&drag>=0)changed()
+        }
+        return true
+    }
+    fun stop(){io.shutdownNow()}
+}
+
