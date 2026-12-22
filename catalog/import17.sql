@@ -35,6 +35,7 @@ BEGIN
  IF @slug='paraskeva' AND NOT EXISTS(SELECT 1 FROM dbo.attraction_media WHERE attraction_id=@a) BEGIN
     UPDATE dbo.attractions SET latitude=JSON_VALUE(@row,'$.lat'),longitude=JSON_VALUE(@row,'$.lon'),updated_at=sysdatetime() WHERE attraction_id=@a;
  END;
+ IF @slug='clock' UPDATE dbo.attractions SET latitude=56.009457,longitude=92.872254,updated_at=sysdatetime() WHERE attraction_id=@a AND latitude=56.009469 AND longitude=92.872549;
  SET @m=(SELECT media_id FROM dbo.attraction_media WHERE attraction_id=@a AND url=@url);
  IF @m IS NULL BEGIN
     INSERT dbo.attraction_media(attraction_id,url) VALUES(@a,@url);
