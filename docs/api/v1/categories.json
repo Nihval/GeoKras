@@ -3,6 +3,22 @@
     {
       "id": "architecture",
       "name": "Архитектура"
+    },
+    {
+      "id": "culture",
+      "name": "Театры и цирк"
+    },
+    {
+      "id": "monument",
+      "name": "Памятники"
+    },
+    {
+      "id": "museum",
+      "name": "Музеи"
+    },
+    {
+      "id": "square",
+      "name": "Городские виды"
     }
   ]
 }

@@ -35,3 +35,11 @@ git diff -- docs
 После проверки выгрузки опубликуйте только публичные JSON в docs на main. GitHub Pages использует main /docs. После развёртывания выполните python catalog/test_catalog.py --live. Рабочие файлы в build/catalog не должны попадать в Git.
 
 Android проверяет возраст кеша при запуске. Интервал — 6 часов. Кнопка «Обновить каталог» в настройках запускает синхронизацию сразу. Ошибки сети, пустой ответ, нарушение связей или координат не заменяют последнюю успешную версию.
+
+## Данные версии 1.7.0
+
+После 002_sample.sql запустите ./catalog/import17.ps1, затем export.ps1 и publish.py по инструкции выше. Импорт читает places17.json и сопоставляет объекты по slug, фотографии по URL. Импорт повторяемый и не перезаписывает правки существующих описаний. Начальная запись часовни сохраняет исходную справку из 1.6.0.
+
+Координаты отвечают пешеходным подходам на основе [OpenStreetMap](https://www.openstreetmap.org/copyright) (ODbL), а не центрам зданий. Для объектов без нанесённой двери взят ближайший подход по сети, физическая доступность на месте не проверялась. Справки составлены по источникам в поле source и статьям, указанным в places17.json. Миниатюры Wikimedia Commons в docs/images распространяются без изменения файлов. Имена авторов, источники и лицензии каждой фотографии указаны в [каталоге](../docs/api/v1/places.json) и доступны при нажатии на элемент списка.
+
+[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) · [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) · [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) · [CC0](https://creativecommons.org/publicdomain/zero/1.0/) · [Public domain](https://creativecommons.org/publicdomain/mark/1.0/).

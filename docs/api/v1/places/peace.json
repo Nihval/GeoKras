@@ -1,0 +1,22 @@
+{
+  "id": "peace",
+  "category_id": "museum",
+  "name": "Музейный центр «Площадь Мира»",
+  "summary": "Современное искусство на Стрелке.",
+  "description": "Бывший музей Ленина стал площадкой для выставок и художественных экспериментов. Здание выходит к Енисею.",
+  "address": "Красноярск, просп. Мира, 1",
+  "lat": 56.011152,
+  "lon": 92.893458,
+  "source": "https://ru.wikipedia.org/?curid=4728446",
+  "updated_at": "2026-12-23T01:12:39.7837369",
+  "photos": [
+    {
+      "id": "14",
+      "place_id": "peace",
+      "url": "https://nihval.github.io/GeoKras/images/peace.jpg",
+      "credit": "MaxBioHazard",
+      "source": "https://commons.wikimedia.org/wiki/File:Krasnoyarsk_cultural_and_historical_center.jpg",
+      "license": "CC BY-SA 4.0"
+    }
+  ]
+}

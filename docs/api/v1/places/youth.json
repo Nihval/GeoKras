@@ -1,0 +1,22 @@
+{
+  "id": "youth",
+  "category_id": "culture",
+  "name": "Красноярский театр юного зрителя",
+  "summary": "Театр для детей, подростков и взрослых.",
+  "description": "ТЮЗ основали в декабре 1964 года. Это был первый в крае театр, созданный специально для юных зрителей.",
+  "address": "Красноярск, ул. Академика Вавилова, 25",
+  "lat": 55.996591,
+  "lon": 92.9283,
+  "source": "https://ru.wikipedia.org/?curid=4814072",
+  "updated_at": "2026-12-23T01:12:39.7852420",
+  "photos": [
+    {
+      "id": "15",
+      "place_id": "youth",
+      "url": "https://nihval.github.io/GeoKras/images/youth.jpg",
+      "credit": "TreasureWounds",
+      "source": "https://commons.wikimedia.org/wiki/File:%D0%9A%D1%80%D0%B0%D1%81%D0%BD%D0%BE%D1%8F%D1%80%D1%81%D0%BA%D0%B8%D0%B9_%D0%A2%D0%AE%D0%97.jpg",
+      "license": "CC0"
+    }
+  ]
+}

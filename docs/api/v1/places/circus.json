@@ -1,0 +1,22 @@
+{
+  "id": "circus",
+  "category_id": "culture",
+  "name": "Красноярский государственный цирк",
+  "summary": "Здание цирка с широким куполом на правом берегу.",
+  "description": "Для северных городов разработали специальный проект цирка с куполом из изогнутых плит. Красноярск стал одним из городов, где его воплотили.",
+  "address": "Красноярск, просп. имени газеты «Красноярский рабочий», 143А",
+  "lat": 55.996399,
+  "lon": 92.906209,
+  "source": "https://ru.wikipedia.org/?curid=2396947",
+  "updated_at": "2026-12-23T01:12:39.7817317",
+  "photos": [
+    {
+      "id": "11",
+      "place_id": "circus",
+      "url": "https://nihval.github.io/GeoKras/images/circus.jpg",
+      "credit": "MaxBioHazard",
+      "source": "https://commons.wikimedia.org/wiki/File:Krasnoyarsk_State_Circus.jpg",
+      "license": "CC BY-SA 4.0"
+    }
+  ]
+}

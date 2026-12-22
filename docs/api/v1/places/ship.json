@@ -1,0 +1,22 @@
+{
+  "id": "ship",
+  "category_id": "museum",
+  "name": "Пароход «Святитель Николай»",
+  "summary": "Музей на борту старинного парохода.",
+  "description": "Судно завершило рейсы и осталось на постоянной стоянке у Стрелки. Его палубы знакомят с историей судоходства на Енисее.",
+  "address": "Красноярск, просп. Мира, 1А",
+  "lat": 56.010688,
+  "lon": 92.894922,
+  "source": "https://ru.wikipedia.org/?curid=388109",
+  "updated_at": "2026-12-23T01:12:39.7608265",
+  "photos": [
+    {
+      "id": "2",
+      "place_id": "ship",
+      "url": "https://nihval.github.io/GeoKras/images/ship.jpg",
+      "credit": "MaxBioHazard at Russian Wikipedia",
+      "source": "https://commons.wikimedia.org/wiki/File:%D0%9F%D0%B0%D1%80%D0%BE%D1%85%D0%BE%D0%B4-%D0%BC%D1%83%D0%B7%D0%B5%D0%B9_%22%D0%A1%D0%B2%D1%8F%D1%82%D0%B8%D1%82%D0%B5%D0%BB%D1%8C_%D0%9D%D0%B8%D0%BA%D0%BE%D0%BB%D0%B0%D0%B9%22.jpg",
+      "license": "CC BY-SA 3.0"
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "id": "surikov-art",
+  "category_id": "museum",
+  "name": "Художественный музей имени В. И. Сурикова",
+  "summary": "Собрание русского искусства на улице Карла Маркса.",
+  "description": "Коллекция музея объединяет тысячи произведений. Этот отдел расположен в историческом особняке и знакомит с русским искусством.",
+  "address": "Красноярск, ул. Карла Маркса, 36",
+  "lat": 56.011377,
+  "lon": 92.881894,
+  "source": "https://ru.wikipedia.org/?curid=3304198",
+  "updated_at": "2026-12-23T01:12:39.7827287",
+  "photos": [
+    {
+      "id": "13",
+      "place_id": "surikov-art",
+      "url": "https://nihval.github.io/GeoKras/images/surikov-art.jpg",
+      "credit": "MBH",
+      "source": "https://commons.wikimedia.org/wiki/File:Surikov_Krasnoyarsk_State_Art_Museum.jpg",
+      "license": "CC BY-SA 4.0"
+    }
+  ]
+}

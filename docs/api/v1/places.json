@@ -4,9 +4,201 @@
     {
       "id": "architecture",
       "name": "Архитектура"
+    },
+    {
+      "id": "culture",
+      "name": "Театры и цирк"
+    },
+    {
+      "id": "monument",
+      "name": "Памятники"
+    },
+    {
+      "id": "museum",
+      "name": "Музеи"
+    },
+    {
+      "id": "square",
+      "name": "Городские виды"
     }
   ],
   "places": [
+    {
+      "id": "arch",
+      "category_id": "monument",
+      "name": "Триумфальная арка",
+      "summary": "Арка к 375-летию Красноярска.",
+      "description": "Арку построили в 2003 году у начала проспекта Мира. Юбилей отсчитывали от основания Красноярского острога в 1628 году.",
+      "address": "Красноярск, просп. Мира, выход на площадь Мира",
+      "lat": 56.01326,
+      "lon": 92.89273,
+      "source": "https://ru.wikipedia.org/?curid=6619286",
+      "updated_at": "2026-12-23T01:12:39.7852420",
+      "photos": [
+        {
+          "id": "16",
+          "place_id": "arch",
+          "url": "https://nihval.github.io/GeoKras/images/arch.jpg",
+          "credit": "MBH",
+          "source": "https://commons.wikimedia.org/wiki/File:375th_anniversary_of_Krasnoyarsk_arch.jpg",
+          "license": "CC BY 4.0"
+        }
+      ]
+    },
+    {
+      "id": "children",
+      "category_id": "monument",
+      "name": "Памятник «Детям войны»",
+      "summary": "Памятник детям блокадного Ленинграда.",
+      "description": "Монумент на проспекте Мира посвящён детям, пострадавшим во время блокады. Его создали скульптор Константин Зинич и архитектор Александр Касаткин.",
+      "address": "Красноярск, Владимирская площадь, просп. Мира",
+      "lat": 56.012055,
+      "lon": 92.881624,
+      "source": "https://ru.wikipedia.org/?curid=8393829",
+      "updated_at": "2026-12-23T01:12:39.7862341",
+      "photos": [
+        {
+          "id": "18",
+          "place_id": "children",
+          "url": "https://nihval.github.io/GeoKras/images/children.jpg",
+          "credit": "Tatiana Black",
+          "source": "https://commons.wikimedia.org/wiki/File:%D0%9F%D0%B0%D0%BC%D1%8F%D1%82%D0%BD%D0%B8%D0%BA_%22%D0%94%D0%B5%D1%82%D1%8F%D0%BC_%D0%B2%D0%BE%D0%B9%D0%BD%D1%8B%22.jpg",
+          "license": "CC BY-SA 4.0"
+        }
+      ]
+    },
+    {
+      "id": "circus",
+      "category_id": "culture",
+      "name": "Красноярский государственный цирк",
+      "summary": "Здание цирка с широким куполом на правом берегу.",
+      "description": "Для северных городов разработали специальный проект цирка с куполом из изогнутых плит. Красноярск стал одним из городов, где его воплотили.",
+      "address": "Красноярск, просп. имени газеты «Красноярский рабочий», 143А",
+      "lat": 55.996399,
+      "lon": 92.906209,
+      "source": "https://ru.wikipedia.org/?curid=2396947",
+      "updated_at": "2026-12-23T01:12:39.7817317",
+      "photos": [
+        {
+          "id": "11",
+          "place_id": "circus",
+          "url": "https://nihval.github.io/GeoKras/images/circus.jpg",
+          "credit": "MaxBioHazard",
+          "source": "https://commons.wikimedia.org/wiki/File:Krasnoyarsk_State_Circus.jpg",
+          "license": "CC BY-SA 4.0"
+        }
+      ]
+    },
+    {
+      "id": "clock",
+      "category_id": "square",
+      "name": "Красноярский Биг-Бен",
+      "summary": "Часовая башня рядом с Театральной площадью.",
+      "description": "Часы начали отсчёт 8 сентября 2001 года. У башни четыре циферблата, каждый диаметром около шести с половиной метров.",
+      "address": "Красноярск, ул. Вейнбаума, у Театральной площади",
+      "lat": 56.009469,
+      "lon": 92.872549,
+      "source": "https://ru.wikipedia.org/?curid=8988045",
+      "updated_at": "2026-12-23T01:12:39.7874605",
+      "photos": [
+        {
+          "id": "20",
+          "place_id": "clock",
+          "url": "https://nihval.github.io/GeoKras/images/clock.jpg",
+          "credit": "Lisa Ilina",
+          "source": "https://commons.wikimedia.org/wiki/File:%D0%9A%D1%80%D0%B0%D1%81%D0%BD%D0%BE%D1%8F%D1%80%D1%81%D0%BA%D0%B8%D0%B9_%D0%91%D0%B8%D0%B3-%D0%91%D0%B5%D0%BD.jpg",
+          "license": "CC BY-SA 4.0"
+        }
+      ]
+    },
+    {
+      "id": "literature",
+      "category_id": "museum",
+      "name": "Литературный музей имени В. П. Астафьева",
+      "summary": "Сибирская литература в деревянном особняке.",
+      "description": "Музей носит имя Виктора Астафьева. В экспозиции можно познакомиться с писателями, чья жизнь была связана с Енисеем.",
+      "address": "Красноярск, ул. Ленина, 66",
+      "lat": 56.013701,
+      "lon": 92.873137,
+      "source": "https://ru.wikipedia.org/?curid=1482477",
+      "updated_at": "2026-12-23T01:12:39.7797283",
+      "photos": [
+        {
+          "id": "8",
+          "place_id": "literature",
+          "url": "https://nihval.github.io/GeoKras/images/literature.jpg",
+          "credit": "Ilya Kuk",
+          "source": "https://commons.wikimedia.org/wiki/File:%D0%9B%D0%B8%D1%82%D0%B5%D1%80%D0%B0%D1%82%D1%83%D1%80%D0%BD%D1%8B%D0%B9_%D0%BC%D1%83%D0%B7%D0%B5%D0%B9_%D0%B8%D0%BC._%D0%92.%D0%9F._%D0%90%D1%81%D1%82%D0%B0%D1%84%D1%8C%D0%B5%D0%B2%D0%B0.jpg",
+          "license": "CC BY-SA 4.0"
+        }
+      ]
+    },
+    {
+      "id": "memorial",
+      "category_id": "monument",
+      "name": "Мемориал воинам-интернационалистам",
+      "summary": "Мемориальный ансамбль на Поклонной горе.",
+      "description": "Памятник у Троицкого кладбища создали скульптор Борис Мусат и архитектор Сергей Геращенко. Он посвящён воинам-интернационалистам.",
+      "address": "Красноярск, пересечение ул. Дубенского и Игарской",
+      "lat": 56.020124,
+      "lon": 92.884774,
+      "source": "https://ru.wikipedia.org/?curid=6806749",
+      "updated_at": "2026-12-23T01:12:39.7862341",
+      "photos": [
+        {
+          "id": "17",
+          "place_id": "memorial",
+          "url": "https://nihval.github.io/GeoKras/images/memorial.jpg",
+          "credit": "Alava",
+          "source": "https://commons.wikimedia.org/wiki/File:%D0%9A%D1%80%D0%B0%D1%81%D0%BD%D0%BE%D1%8F%D1%80%D1%81%D0%BA%D0%B8%D0%B9_%D0%BC%D0%B5%D0%BC%D0%BE%D1%80%D0%B8%D0%B0%D0%BB_%D0%B2%D0%BE%D0%B8%D0%BD%D0%B0%D0%BC-%D0%B8%D0%BD%D1%82%D0%B5%D1%80%D0%BD%D0%B0%D1%86%D0%B8%D0%BE%D0%BD%D0%B0%D0%BB%D0%B8%D1%81%D1%82%D0%B0%D0%BC.jpg",
+          "license": "CC BY-SA 4.0"
+        }
+      ]
+    },
+    {
+      "id": "musical",
+      "category_id": "culture",
+      "name": "Красноярский музыкальный театр",
+      "summary": "Оперетты, рок-оперы и мюзиклы на одной сцене.",
+      "description": "Репертуар театра вырос за пределы традиционной музыкальной комедии. Сегодня здесь соседствуют классическая оперетта и современные постановки.",
+      "address": "Красноярск, просп. Мира, 129",
+      "lat": 56.00953,
+      "lon": 92.835817,
+      "source": "https://ru.wikipedia.org/?curid=2603670",
+      "updated_at": "2026-12-23T01:12:39.7817317",
+      "photos": [
+        {
+          "id": "12",
+          "place_id": "musical",
+          "url": "https://nihval.github.io/GeoKras/images/musical.jpg",
+          "credit": "LioN vlad",
+          "source": "https://commons.wikimedia.org/wiki/File:%D0%9A%D1%80%D0%B0%D1%81%D0%BD%D0%BE%D1%8F%D1%80%D1%81%D0%BA%D0%B8%D0%B9_%D0%BC%D1%83%D0%B7%D1%8B%D0%BA%D0%B0%D0%BB%D1%8C%D0%BD%D1%8B%D0%B9_%D1%82%D0%B5%D0%B0%D1%82%D1%80.jpg",
+          "license": "CC BY 3.0"
+        }
+      ]
+    },
+    {
+      "id": "organ",
+      "category_id": "architecture",
+      "name": "Храм Преображения Господня",
+      "summary": "Неоготический костёл с органным залом.",
+      "description": "В здании католического храма проходят и службы, и концерты филармонии. С улицы хорошо видны две остроконечные башни.",
+      "address": "Красноярск, ул. Декабристов, 20",
+      "lat": 56.007599,
+      "lon": 92.847055,
+      "source": "https://ru.wikipedia.org/?curid=899032",
+      "updated_at": "2026-12-23T01:12:39.7777299",
+      "photos": [
+        {
+          "id": "4",
+          "place_id": "organ",
+          "url": "https://nihval.github.io/GeoKras/images/organ.jpg",
+          "credit": "Siberiano (по данным Wikimedia Commons)",
+          "source": "https://commons.wikimedia.org/wiki/File:Krasnoyarsk_kray_philarmonic_society,_the_organ_hall.jpg",
+          "license": "CC BY-SA 3.0"
+        }
+      ]
+    },
     {
       "id": "paraskeva",
       "category_id": "architecture",
@@ -14,11 +206,262 @@
       "summary": "Часовня на Караульной горе",
       "description": "На месте старой сторожевой вышки возвели часовню. С вершины открывается вид на Красноярск.",
       "address": "Красноярск, ул. Степана Разина, 51А",
-      "lat": 56.02362,
-      "lon": 92.85971,
+      "lat": 56.023553,
+      "lon": 92.859686,
       "source": "https://sobory.ru/article/?object=00952",
-      "updated_at": "2026-12-23T00:58:26.4612190",
-      "photos": []
+      "updated_at": "2026-12-23T01:12:39.7517676",
+      "photos": [
+        {
+          "id": "1",
+          "place_id": "paraskeva",
+          "url": "https://nihval.github.io/GeoKras/images/paraskeva.jpg",
+          "credit": "Алексей Задонский",
+          "source": "https://commons.wikimedia.org/wiki/File:%D0%A7%D0%B0%D1%81%D0%BE%D0%B2%D0%BD%D1%8F_%D0%9F%D0%B0%D1%80%D0%B0%D1%81%D0%BA%D0%B5%D0%B2%D1%8B_%D0%9F%D1%8F%D1%82%D0%BD%D0%B8%D1%86%D1%8B_2.jpg",
+          "license": "CC BY-SA 4.0"
+        }
+      ]
+    },
+    {
+      "id": "peace",
+      "category_id": "museum",
+      "name": "Музейный центр «Площадь Мира»",
+      "summary": "Современное искусство на Стрелке.",
+      "description": "Бывший музей Ленина стал площадкой для выставок и художественных экспериментов. Здание выходит к Енисею.",
+      "address": "Красноярск, просп. Мира, 1",
+      "lat": 56.011152,
+      "lon": 92.893458,
+      "source": "https://ru.wikipedia.org/?curid=4728446",
+      "updated_at": "2026-12-23T01:12:39.7837369",
+      "photos": [
+        {
+          "id": "14",
+          "place_id": "peace",
+          "url": "https://nihval.github.io/GeoKras/images/peace.jpg",
+          "credit": "MaxBioHazard",
+          "source": "https://commons.wikimedia.org/wiki/File:Krasnoyarsk_cultural_and_historical_center.jpg",
+          "license": "CC BY-SA 4.0"
+        }
+      ]
+    },
+    {
+      "id": "pokrov",
+      "category_id": "architecture",
+      "name": "Покровский собор",
+      "summary": "Сибирское барокко на улице Сурикова.",
+      "description": "Собор XVIII века считается старейшим сохранившимся каменным зданием города. На фасаде стоит рассмотреть фигурные наличники.",
+      "address": "Красноярск, ул. Сурикова, 26",
+      "lat": 56.012634,
+      "lon": 92.876414,
+      "source": "https://ru.wikipedia.org/?curid=1277546",
+      "updated_at": "2026-12-23T01:12:39.7787299",
+      "photos": [
+        {
+          "id": "6",
+          "place_id": "pokrov",
+          "url": "https://nihval.github.io/GeoKras/images/pokrov.jpg",
+          "credit": "Вера Дегтярёва",
+          "source": "https://commons.wikimedia.org/wiki/File:%D0%A6%D0%B5%D1%80%D0%BA%D0%BE%D0%B2%D1%8C_%D0%9F%D0%BE%D0%BA%D1%80%D0%BE%D0%B2%D0%B0_%D0%9F%D1%80%D0%B5%D1%81%D0%B2%D1%8F%D1%82%D0%BE%D0%B9_%D0%91%D0%BE%D0%B3%D0%BE%D1%80%D0%BE%D0%B4%D0%B8%D1%86%D1%8B_%D0%BD%D0%B0_%D1%83%D0%BB._%D0%A1%D1%83%D1%80%D0%B8%D0%BA%D0%BE%D0%B2%D0%B0_01.jpg",
+          "license": "CC BY-SA 3.0"
+        }
+      ]
+    },
+    {
+      "id": "regional-museum",
+      "category_id": "museum",
+      "name": "Краеведческий музей",
+      "summary": "История и природа края в здании в египетском стиле.",
+      "description": "Один из старейших музеев Сибири начинался с частных коллекций. Проект здания на набережной разработал архитектор Леонид Чернышёв.",
+      "address": "Красноярск, ул. Дубровинского, 84",
+      "lat": 56.007137,
+      "lon": 92.872412,
+      "source": "https://ru.wikipedia.org/?curid=819620",
+      "updated_at": "2026-12-23T01:12:39.7754263",
+      "photos": [
+        {
+          "id": "3",
+          "place_id": "regional-museum",
+          "url": "https://nihval.github.io/GeoKras/images/regional-museum.jpg",
+          "credit": "Apolinaria23",
+          "source": "https://commons.wikimedia.org/wiki/File:%D0%9A%D1%80%D0%B0%D0%B5%D0%B2%D0%B5%D0%B4%D1%87%D0%B5%D1%81%D0%BA%D0%B8%D0%B9_%D0%BC%D1%83%D0%B7%D0%B5%D0%B9_(1).jpg",
+          "license": "CC BY-SA 4.0"
+        }
+      ]
+    },
+    {
+      "id": "revolution",
+      "category_id": "square",
+      "name": "Площадь Революции",
+      "summary": "Парадная площадь в центре Красноярска.",
+      "description": "Архитектурный ансамбль объединяет площадь, памятник Ленину и Дом Советов. Отсюда удобно начать прогулку вдоль проспекта Мира.",
+      "address": "Красноярск, площадь Революции, со стороны просп. Мира",
+      "lat": 56.010938,
+      "lon": 92.853232,
+      "source": "https://ru.wikipedia.org/?curid=1579859",
+      "updated_at": "2026-12-23T01:12:39.7797283",
+      "photos": [
+        {
+          "id": "9",
+          "place_id": "revolution",
+          "url": "https://nihval.github.io/GeoKras/images/revolution.jpg",
+          "credit": "Alava",
+          "source": "https://commons.wikimedia.org/wiki/File:%D0%9A%D1%80%D0%B0%D1%81%D0%BD%D0%BE%D1%8F%D1%80%D1%81%D0%BA._%D0%9F%D0%BB%D0%BE%D1%89%D0%B0%D0%B4%D1%8C_%D0%A0%D0%B5%D0%B2%D0%BE%D0%BB%D1%8E%D1%86%D0%B8%D0%B8..JPG",
+          "license": "CC BY-SA 4.0"
+        }
+      ]
+    },
+    {
+      "id": "sarkis",
+      "category_id": "architecture",
+      "name": "Церковь Святого Саркиса",
+      "summary": "Армянская церковь в районе Взлётки.",
+      "description": "Этот храм стал первым за Уралом храмом Армянской апостольской церкви. Его легко узнать по каменным стенам и коническому куполу.",
+      "address": "Красноярск, ул. Молокова, 3",
+      "lat": 56.044376,
+      "lon": 92.91239,
+      "source": "https://ru.wikipedia.org/?curid=1964994",
+      "updated_at": "2026-12-23T01:12:39.7807305",
+      "photos": [
+        {
+          "id": "10",
+          "place_id": "sarkis",
+          "url": "https://nihval.github.io/GeoKras/images/sarkis.jpg",
+          "credit": "Роман Курносенко",
+          "source": "https://commons.wikimedia.org/wiki/File:St._Sarkis_church_in_Krasnoyarsk3.JPG",
+          "license": "CC BY-SA 3.0"
+        }
+      ]
+    },
+    {
+      "id": "ship",
+      "category_id": "museum",
+      "name": "Пароход «Святитель Николай»",
+      "summary": "Музей на борту старинного парохода.",
+      "description": "Судно завершило рейсы и осталось на постоянной стоянке у Стрелки. Его палубы знакомят с историей судоходства на Енисее.",
+      "address": "Красноярск, просп. Мира, 1А",
+      "lat": 56.010688,
+      "lon": 92.894922,
+      "source": "https://ru.wikipedia.org/?curid=388109",
+      "updated_at": "2026-12-23T01:12:39.7608265",
+      "photos": [
+        {
+          "id": "2",
+          "place_id": "ship",
+          "url": "https://nihval.github.io/GeoKras/images/ship.jpg",
+          "credit": "MaxBioHazard at Russian Wikipedia",
+          "source": "https://commons.wikimedia.org/wiki/File:%D0%9F%D0%B0%D1%80%D0%BE%D1%85%D0%BE%D0%B4-%D0%BC%D1%83%D0%B7%D0%B5%D0%B9_%22%D0%A1%D0%B2%D1%8F%D1%82%D0%B8%D1%82%D0%B5%D0%BB%D1%8C_%D0%9D%D0%B8%D0%BA%D0%BE%D0%BB%D0%B0%D0%B9%22.jpg",
+          "license": "CC BY-SA 3.0"
+        }
+      ]
+    },
+    {
+      "id": "soviets",
+      "category_id": "architecture",
+      "name": "Дом Советов",
+      "summary": "Монументальный фасад над площадью Революции.",
+      "description": "Административное здание формирует северную сторону площади. В нём работают правительство и законодательное собрание края. Осмотр снаружи.",
+      "address": "Красноярск, просп. Мира, 110",
+      "lat": 56.011032,
+      "lon": 92.852947,
+      "source": "https://ru.wikipedia.org/?curid=8495946",
+      "updated_at": "2026-12-23T01:12:39.7874605",
+      "photos": [
+        {
+          "id": "19",
+          "place_id": "soviets",
+          "url": "https://nihval.github.io/GeoKras/images/soviets.jpg",
+          "credit": "SAKRI",
+          "source": "https://commons.wikimedia.org/wiki/File:%D0%94%D0%BE%D0%BC_%D0%A1%D0%BE%D0%B2%D0%B5%D1%82%D0%BE%D0%B2,_%D0%BF%D1%80%D0%BE%D1%81%D0%BF%D0%B5%D0%BA%D1%82_%D0%9C%D0%B8%D1%80%D0%B0,_110,_%D0%9A%D1%80%D0%B0%D1%81%D0%BD%D0%BE%D1%8F%D1%80%D1%81%D0%BA.jpg",
+          "license": "CC BY-SA 4.0"
+        }
+      ]
+    },
+    {
+      "id": "surikov-art",
+      "category_id": "museum",
+      "name": "Художественный музей имени В. И. Сурикова",
+      "summary": "Собрание русского искусства на улице Карла Маркса.",
+      "description": "Коллекция музея объединяет тысячи произведений. Этот отдел расположен в историческом особняке и знакомит с русским искусством.",
+      "address": "Красноярск, ул. Карла Маркса, 36",
+      "lat": 56.011377,
+      "lon": 92.881894,
+      "source": "https://ru.wikipedia.org/?curid=3304198",
+      "updated_at": "2026-12-23T01:12:39.7827287",
+      "photos": [
+        {
+          "id": "13",
+          "place_id": "surikov-art",
+          "url": "https://nihval.github.io/GeoKras/images/surikov-art.jpg",
+          "credit": "MBH",
+          "source": "https://commons.wikimedia.org/wiki/File:Surikov_Krasnoyarsk_State_Art_Museum.jpg",
+          "license": "CC BY-SA 4.0"
+        }
+      ]
+    },
+    {
+      "id": "surikov-home",
+      "category_id": "museum",
+      "name": "Музей-усадьба В. И. Сурикова",
+      "summary": "Родной дом художника и усадебный двор.",
+      "description": "Музей открылся в 1948 году к столетию со дня рождения Василия Сурикова. Здесь сохранилась обстановка семейной усадьбы.",
+      "address": "Красноярск, ул. Ленина, 98",
+      "lat": 56.013468,
+      "lon": 92.861688,
+      "source": "https://ru.wikipedia.org/?curid=1406351",
+      "updated_at": "2026-12-23T01:12:39.7787299",
+      "photos": [
+        {
+          "id": "7",
+          "place_id": "surikov-home",
+          "url": "https://nihval.github.io/GeoKras/images/surikov-home.jpg",
+          "credit": "Кузнецов",
+          "source": "https://commons.wikimedia.org/wiki/File:Surikow%27s_home.JPG",
+          "license": "Public domain"
+        }
+      ]
+    },
+    {
+      "id": "trinity",
+      "category_id": "architecture",
+      "name": "Свято-Троицкий собор",
+      "summary": "Собор у исторического Троицкого кладбища.",
+      "description": "В советское время собор был одним из немногих мест в городе, где продолжались богослужения.",
+      "address": "Красноярск, ул. Игарская, 6",
+      "lat": 56.020579,
+      "lon": 92.886893,
+      "source": "https://ru.wikipedia.org/?curid=1277436",
+      "updated_at": "2026-12-23T01:12:39.7777299",
+      "photos": [
+        {
+          "id": "5",
+          "place_id": "trinity",
+          "url": "https://nihval.github.io/GeoKras/images/trinity.jpg",
+          "credit": "Кузнецов",
+          "source": "https://commons.wikimedia.org/wiki/File:Troitsk_church.JPG",
+          "license": "Public domain"
+        }
+      ]
+    },
+    {
+      "id": "youth",
+      "category_id": "culture",
+      "name": "Красноярский театр юного зрителя",
+      "summary": "Театр для детей, подростков и взрослых.",
+      "description": "ТЮЗ основали в декабре 1964 года. Это был первый в крае театр, созданный специально для юных зрителей.",
+      "address": "Красноярск, ул. Академика Вавилова, 25",
+      "lat": 55.996591,
+      "lon": 92.9283,
+      "source": "https://ru.wikipedia.org/?curid=4814072",
+      "updated_at": "2026-12-23T01:12:39.7852420",
+      "photos": [
+        {
+          "id": "15",
+          "place_id": "youth",
+          "url": "https://nihval.github.io/GeoKras/images/youth.jpg",
+          "credit": "TreasureWounds",
+          "source": "https://commons.wikimedia.org/wiki/File:%D0%9A%D1%80%D0%B0%D1%81%D0%BD%D0%BE%D1%8F%D1%80%D1%81%D0%BA%D0%B8%D0%B9_%D0%A2%D0%AE%D0%97.jpg",
+          "license": "CC0"
+        }
+      ]
     }
   ]
 }

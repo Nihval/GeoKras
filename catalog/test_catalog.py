@@ -62,7 +62,7 @@ class CatalogTests(unittest.TestCase):
     def test_https(self):
         url='https://nihval.github.io/GeoKras/api/v1/'
         for path,expected in resources(self.db).items():
-            req=urllib.request.Request(url+path+'?client=1.6.0',headers={'User-Agent':'GeoKras/1.6.0','Accept':'application/json'})
+            req=urllib.request.Request(url+path+'?client=1.7.0',headers={'User-Agent':'GeoKras/1.7.0','Accept':'application/json'})
             with urllib.request.urlopen(req,timeout=20) as res:
                 self.assertEqual(res.status,200)
                 self.assertEqual(res.headers.get_content_type(),'application/json')

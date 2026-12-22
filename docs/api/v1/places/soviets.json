@@ -1,0 +1,22 @@
+{
+  "id": "soviets",
+  "category_id": "architecture",
+  "name": "Дом Советов",
+  "summary": "Монументальный фасад над площадью Революции.",
+  "description": "Административное здание формирует северную сторону площади. В нём работают правительство и законодательное собрание края. Осмотр снаружи.",
+  "address": "Красноярск, просп. Мира, 110",
+  "lat": 56.011032,
+  "lon": 92.852947,
+  "source": "https://ru.wikipedia.org/?curid=8495946",
+  "updated_at": "2026-12-23T01:12:39.7874605",
+  "photos": [
+    {
+      "id": "19",
+      "place_id": "soviets",
+      "url": "https://nihval.github.io/GeoKras/images/soviets.jpg",
+      "credit": "SAKRI",
+      "source": "https://commons.wikimedia.org/wiki/File:%D0%94%D0%BE%D0%BC_%D0%A1%D0%BE%D0%B2%D0%B5%D1%82%D0%BE%D0%B2,_%D0%BF%D1%80%D0%BE%D1%81%D0%BF%D0%B5%D0%BA%D1%82_%D0%9C%D0%B8%D1%80%D0%B0,_110,_%D0%9A%D1%80%D0%B0%D1%81%D0%BD%D0%BE%D1%8F%D1%80%D1%81%D0%BA.jpg",
+      "license": "CC BY-SA 4.0"
+    }
+  ]
+}

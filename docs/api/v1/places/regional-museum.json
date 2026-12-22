@@ -1,0 +1,22 @@
+{
+  "id": "regional-museum",
+  "category_id": "museum",
+  "name": "Краеведческий музей",
+  "summary": "История и природа края в здании в египетском стиле.",
+  "description": "Один из старейших музеев Сибири начинался с частных коллекций. Проект здания на набережной разработал архитектор Леонид Чернышёв.",
+  "address": "Красноярск, ул. Дубровинского, 84",
+  "lat": 56.007137,
+  "lon": 92.872412,
+  "source": "https://ru.wikipedia.org/?curid=819620",
+  "updated_at": "2026-12-23T01:12:39.7754263",
+  "photos": [
+    {
+      "id": "3",
+      "place_id": "regional-museum",
+      "url": "https://nihval.github.io/GeoKras/images/regional-museum.jpg",
+      "credit": "Apolinaria23",
+      "source": "https://commons.wikimedia.org/wiki/File:%D0%9A%D1%80%D0%B0%D0%B5%D0%B2%D0%B5%D0%B4%D1%87%D0%B5%D1%81%D0%BA%D0%B8%D0%B9_%D0%BC%D1%83%D0%B7%D0%B5%D0%B9_(1).jpg",
+      "license": "CC BY-SA 4.0"
+    }
+  ]
+}

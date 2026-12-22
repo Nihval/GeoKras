@@ -1,0 +1,22 @@
+{
+  "id": "clock",
+  "category_id": "square",
+  "name": "Красноярский Биг-Бен",
+  "summary": "Часовая башня рядом с Театральной площадью.",
+  "description": "Часы начали отсчёт 8 сентября 2001 года. У башни четыре циферблата, каждый диаметром около шести с половиной метров.",
+  "address": "Красноярск, ул. Вейнбаума, у Театральной площади",
+  "lat": 56.009469,
+  "lon": 92.872549,
+  "source": "https://ru.wikipedia.org/?curid=8988045",
+  "updated_at": "2026-12-23T01:12:39.7874605",
+  "photos": [
+    {
+      "id": "20",
+      "place_id": "clock",
+      "url": "https://nihval.github.io/GeoKras/images/clock.jpg",
+      "credit": "Lisa Ilina",
+      "source": "https://commons.wikimedia.org/wiki/File:%D0%9A%D1%80%D0%B0%D1%81%D0%BD%D0%BE%D1%8F%D1%80%D1%81%D0%BA%D0%B8%D0%B9_%D0%91%D0%B8%D0%B3-%D0%91%D0%B5%D0%BD.jpg",
+      "license": "CC BY-SA 4.0"
+    }
+  ]
+}

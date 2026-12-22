@@ -1,0 +1,22 @@
+{
+  "id": "trinity",
+  "category_id": "architecture",
+  "name": "Свято-Троицкий собор",
+  "summary": "Собор у исторического Троицкого кладбища.",
+  "description": "В советское время собор был одним из немногих мест в городе, где продолжались богослужения.",
+  "address": "Красноярск, ул. Игарская, 6",
+  "lat": 56.020579,
+  "lon": 92.886893,
+  "source": "https://ru.wikipedia.org/?curid=1277436",
+  "updated_at": "2026-12-23T01:12:39.7777299",
+  "photos": [
+    {
+      "id": "5",
+      "place_id": "trinity",
+      "url": "https://nihval.github.io/GeoKras/images/trinity.jpg",
+      "credit": "Кузнецов",
+      "source": "https://commons.wikimedia.org/wiki/File:Troitsk_church.JPG",
+      "license": "Public domain"
+    }
+  ]
+}

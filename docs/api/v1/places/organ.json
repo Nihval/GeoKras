@@ -1,0 +1,22 @@
+{
+  "id": "organ",
+  "category_id": "architecture",
+  "name": "Храм Преображения Господня",
+  "summary": "Неоготический костёл с органным залом.",
+  "description": "В здании католического храма проходят и службы, и концерты филармонии. С улицы хорошо видны две остроконечные башни.",
+  "address": "Красноярск, ул. Декабристов, 20",
+  "lat": 56.007599,
+  "lon": 92.847055,
+  "source": "https://ru.wikipedia.org/?curid=899032",
+  "updated_at": "2026-12-23T01:12:39.7777299",
+  "photos": [
+    {
+      "id": "4",
+      "place_id": "organ",
+      "url": "https://nihval.github.io/GeoKras/images/organ.jpg",
+      "credit": "Siberiano (по данным Wikimedia Commons)",
+      "source": "https://commons.wikimedia.org/wiki/File:Krasnoyarsk_kray_philarmonic_society,_the_organ_hall.jpg",
+      "license": "CC BY-SA 3.0"
+    }
+  ]
+}

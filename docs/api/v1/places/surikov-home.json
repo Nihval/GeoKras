@@ -1,0 +1,22 @@
+{
+  "id": "surikov-home",
+  "category_id": "museum",
+  "name": "Музей-усадьба В. И. Сурикова",
+  "summary": "Родной дом художника и усадебный двор.",
+  "description": "Музей открылся в 1948 году к столетию со дня рождения Василия Сурикова. Здесь сохранилась обстановка семейной усадьбы.",
+  "address": "Красноярск, ул. Ленина, 98",
+  "lat": 56.013468,
+  "lon": 92.861688,
+  "source": "https://ru.wikipedia.org/?curid=1406351",
+  "updated_at": "2026-12-23T01:12:39.7787299",
+  "photos": [
+    {
+      "id": "7",
+      "place_id": "surikov-home",
+      "url": "https://nihval.github.io/GeoKras/images/surikov-home.jpg",
+      "credit": "Кузнецов",
+      "source": "https://commons.wikimedia.org/wiki/File:Surikow%27s_home.JPG",
+      "license": "Public domain"
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "id": "sarkis",
+  "category_id": "architecture",
+  "name": "Церковь Святого Саркиса",
+  "summary": "Армянская церковь в районе Взлётки.",
+  "description": "Этот храм стал первым за Уралом храмом Армянской апостольской церкви. Его легко узнать по каменным стенам и коническому куполу.",
+  "address": "Красноярск, ул. Молокова, 3",
+  "lat": 56.044376,
+  "lon": 92.91239,
+  "source": "https://ru.wikipedia.org/?curid=1964994",
+  "updated_at": "2026-12-23T01:12:39.7807305",
+  "photos": [
+    {
+      "id": "10",
+      "place_id": "sarkis",
+      "url": "https://nihval.github.io/GeoKras/images/sarkis.jpg",
+      "credit": "Роман Курносенко",
+      "source": "https://commons.wikimedia.org/wiki/File:St._Sarkis_church_in_Krasnoyarsk3.JPG",
+      "license": "CC BY-SA 3.0"
+    }
+  ]
+}

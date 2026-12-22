@@ -1,0 +1,22 @@
+{
+  "id": "arch",
+  "category_id": "monument",
+  "name": "Триумфальная арка",
+  "summary": "Арка к 375-летию Красноярска.",
+  "description": "Арку построили в 2003 году у начала проспекта Мира. Юбилей отсчитывали от основания Красноярского острога в 1628 году.",
+  "address": "Красноярск, просп. Мира, выход на площадь Мира",
+  "lat": 56.01326,
+  "lon": 92.89273,
+  "source": "https://ru.wikipedia.org/?curid=6619286",
+  "updated_at": "2026-12-23T01:12:39.7852420",
+  "photos": [
+    {
+      "id": "16",
+      "place_id": "arch",
+      "url": "https://nihval.github.io/GeoKras/images/arch.jpg",
+      "credit": "MBH",
+      "source": "https://commons.wikimedia.org/wiki/File:375th_anniversary_of_Krasnoyarsk_arch.jpg",
+      "license": "CC BY 4.0"
+    }
+  ]
+}
