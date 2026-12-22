@@ -1,0 +1,113 @@
+package ru.geokras.lines
+
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+import java.util.PriorityQueue
+import kotlin.math.hypot
+import org.json.JSONArray
+import org.json.JSONObject
+
+class Router(bytes: ByteArray) {
+    private val data = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN).asIntBuffer()
+    private val n = data[0]
+    private val offset = 1 + 2*n
+    private val head = IntArray(n) { -1 }
+    private val next = IntArray((data.limit()-offset)/3)
+    private fun lat(i:Int) = data[1+2*i]
+    private fun lon(i:Int) = data[2+2*i]
+    private fun from(k:Int) = data[offset+3*k]
+    private fun to(k:Int) = data[offset+3*k+1]
+    private fun flags(k:Int) = data[offset+3*k+2]
+    private fun distance(a:Int,b:Int) =
+        hypot((lat(a)-lat(b))*.0111195,(lon(a)-lon(b))*.00622)
+    private val lengths = DoubleArray(next.size) { k ->
+        val u = from(k)
+        next[k] = head[u]
+        head[u] = k
+        distance(u,to(k))
+    }
+
+    private fun nearest(point:JSONArray):Int {
+        val x = point.getDouble(1)*1e7
+        val y = point.getDouble(0)*1e7
+        var best = 150.0
+        var v = -1
+        for(i in head.indices) {
+            val dy = (y-lat(i))*.0111195
+            if(head[i]<0 || kotlin.math.abs(dy)>best) continue
+            val d = hypot(dy,(x-lon(i))*.00622)
+            if(d<best) { best=d; v=i }
+        }
+        require(v>=0) { "Выберите точку ближе к улицам Красноярска" }
+        return v
+    }
+
+    private data class Entry(val id:Int,val cost:Double,val estimate:Double)
+    private val surfaces = doubleArrayOf(1.3,1.0,1.1,1.2)
+    private fun weight(f:Int,mode:Int,preferred:Int):Double {
+        val stairs = f and 4 != 0
+        val surface = f and 3
+        return when(mode) {
+            0 -> 1.0
+            1 -> if(stairs) 1.0/.6 else 1.0
+            else -> surfaces[surface] * (if(stairs) 1.5 else 1.0) *
+                (if(f and 8 != 0) 1.4 else 1.0) *
+                (if(preferred!=0 && preferred!=surface) 1.1 else 1.0)
+        }
+    }
+
+    private fun leg(start:Int,end:Int,mode:Int,stairs:Boolean,preferred:Int):List<Int> {
+        val cost = DoubleArray(n) { Double.POSITIVE_INFINITY }
+        val prev = IntArray(n)
+        val q = PriorityQueue<Entry>(compareBy { it.estimate })
+        cost[start]=0.0
+        q.add(Entry(start,0.0,0.0))
+        while(q.isNotEmpty()) {
+            val (u,w) = q.remove()
+            if(w!=cost[u]) continue
+            if(u==end) break
+            var k=head[u]
+            while(k>=0) {
+                val v=to(k)
+                val f=flags(k)
+                val z=w+lengths[k]*weight(f,mode,preferred)
+                if((stairs || f and 4 == 0) && z<cost[v]) {
+                    cost[v]=z
+                    prev[v]=k
+                    q.add(Entry(v,z,z+distance(v,end)))
+                }
+                k=next[k]
+            }
+        }
+        require(cost[end].isFinite()) { "Нет прохода. Переместите метку или измените настройки." }
+        val edges=mutableListOf<Int>()
+        var v=end
+        while(v!=start) { edges.add(prev[v]); v=from(prev[v]) }
+        return edges.asReversed()
+    }
+
+    fun route(points:JSONArray,mode:Int,stairs:Boolean,surface:Int):JSONObject {
+        val stops=List(points.length()) { nearest(points.getJSONArray(it)) }
+        val path=JSONArray()
+        fun add(v:Int) { path.put(JSONArray().put(lat(v)/1e7).put(lon(v)/1e7)) }
+        add(stops.first())
+        var d=0.0
+        var time=0.0
+        var steps=0.0
+        var hard=0.0
+        var unknown=0.0
+        for((a,b) in stops.zipWithNext()) for(k in leg(a,b,mode,stairs,surface)) {
+            add(to(k))
+            val l=lengths[k]
+            val f=flags(k)
+            d+=l
+            time+=l*weight(f,1,0)
+            if(f and 4 != 0) steps+=l
+            if(f and 8 != 0) hard+=l
+            if(f and 3 == 0) unknown+=l
+        }
+        require(d>0) { "Выберите разные точки сети" }
+        return JSONObject().put("path",path).put("d",d).put("time",time)
+            .put("steps",steps).put("hard",hard).put("unknown",unknown)
+    }
+}
