@@ -37,7 +37,6 @@
     <string name="main_my_location">"◎  My location"</string>
     <string name="main_undo">"↶ Undo"</string>
     <string name="main_route_preference">"Route preference"</string>
-    <string name="main_settings">"Settings"</string>
     <string name="main_save">"Save"</string>
     <string name="main_reset">"Reset"</string>
     <string name="main_saved">"Saved ✓"</string>
@@ -68,10 +67,8 @@
     <string name="main_appearance">"Appearance"</string>
     <string name="main_light_theme">"Light theme"</string>
     <string name="main_dark_theme">"Dark theme"</string>
-    <string name="main_speed_f_km_h">"Speed: %1$.1f km/h"</string>
     <string name="main_allow_stairs">"Allow stairs"</string>
     <string name="main_preferred_surface_for_comfortable_routes">"Preferred surface for comfortable routes"</string>
-    <string name="main_speed_drops_by_on_stairs_krasnoyarsk_net">"Speed drops by 40% on stairs. Krasnoyarsk network as of 22 Dec 2026. Data may be incomplete."</string>
     <string name="main_catalogue_data">"Catalogue data"</string>
     <string name="main_refresh_catalogue">"Refresh catalogue"</string>
     <string name="main_check_for_updates">"Check for updates"</string>
@@ -94,7 +91,7 @@
     <string name="placesactivity_reset">"Reset"</string>
     <string name="placesactivity_all">"All"</string>
     <string name="placesactivity_found_d_of_d">"Found %1$d of %2$d"</string>
-    <string name="placesactivity_catalogue_unavailable_refresh_it_in_map">"Catalogue unavailable. Refresh it in map settings."</string>
+    <string name="placesactivity_catalogue_unavailable_refresh_it_in_map">Refresh the catalogue in Profile → About GeoKras</string>
     <string name="placesactivity_no_places_found_change_your_search_or_re">"No places found. Change your search or reset filters."</string>
     <string name="placesactivity_distance_unavailable">"Distance unavailable"</string>
     <string name="placesactivity_straight_line">"Straight line · "</string>
@@ -102,7 +99,7 @@
     <string name="placesactivity_f_km">"%.2f km"</string>
     <string name="placesactivity_information_source">"Information source"</string>
     <string name="placesactivity_photo">"Photo · "</string>
-    <string name="placesactivity_photo_on_wikimedia_commons">"Photo on Wikimedia Commons"</string>
+    <string name="placesactivity_photo_on_wikimedia_commons">Wikimedia Commons</string>
     <string name="placesactivity_terms_of_use">"Terms of use"</string>
     <string name="placesactivity_show_on_map">"Show on map"</string>
     <string name="placesactivity_close">"Close"</string>
@@ -165,4 +162,5 @@
     <string name="visit_short">Reminders</string>
     <string name="route_failed">Try a different start or walking settings</string>
     <string name="approach_gap">About %1$d m to the place in a straight line. Final stretch unverified.</string>
+    <string name="app_data">About GeoKras</string>
 </resources>

@@ -6,8 +6,8 @@ android {
         applicationId = "ru.geokras.lines"
         minSdk = 26
         targetSdk = 34
-        versionCode = 11
-        versionName = "1.9.1"
+        versionCode = 12
+        versionName = "1.9.2"
     }
     buildTypes.getByName("debug") { applicationIdSuffix = ".qa" }
     androidResources { ignoreAssetsPattern = "*.html:.nojekyll" }

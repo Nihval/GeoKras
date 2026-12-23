@@ -1,6 +1,5 @@
 package ru.geokras.lines
 
-import android.app.Activity
 import android.app.AlertDialog
 import android.content.Intent
 import android.graphics.*
@@ -14,11 +13,22 @@ import android.view.inputmethod.EditorInfo
 import android.widget.*
 import java.util.concurrent.Executors
 
-class PlacesActivity:GeoActivity() {
+internal class PlacesPane(
+    private val host:Main,
+    private val onlySaved:Boolean,
+    private val direct:String?,
+    private val go:(Int)->Unit,
+    private val choose:(String,Boolean)->Unit
+):android.content.ContextWrapper(host) {
+    private lateinit var screen:View
+    private var closed=false
+    private fun runOnUiThread(block:()->Unit)=host.runOnUiThread{if(!closed&&!host.isDestroyed&&!host.isFinishing)block()}
+    private val sheetColor get()=host.sheetColor
+    private fun shape()=host.shape()
+    private fun icon(id:Int,color:Int=teal)=host.icon(id,color)
     private val visits by lazy{ Visits(this) }
-    private val onlySaved by lazy{intent.getBooleanExtra("saved",false)}
     private var waiting:String?=null
-    private var reminderLabel:TextView?=null
+    private var bell:ImageButton?=null
     private val catalog by lazy { Catalog(this) }
     private val io=Executors.newSingleThreadExecutor()
     private val images=LruCache<String,Bitmap>(15)
@@ -46,10 +56,9 @@ class PlacesActivity:GeoActivity() {
         gravity=Gravity.CENTER;minHeight=dp(44);setPadding(dp(13),0,dp(13),0)
         background=bg(getColor(R.color.surface),18);isFocusable=true;setOnClickListener{fn()}
     }
-    override fun onCreate(state:Bundle?){
-        super.onCreate(state)
+    fun create(state:Bundle?,search:Boolean):View{
         waiting=state?.getString("waiting")
-        bars()
+
         val root=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setBackgroundColor(pale)}
         val compact=resources.configuration.screenHeightDp<450
         val top=title(getString(if(onlySaved)R.string.favorites else R.string.nav_places),28,dark,true)
@@ -58,12 +67,10 @@ class PlacesActivity:GeoActivity() {
         counter=title(getString(R.string.city),13,grey)
         counter.setPadding(dp(18),dp(4),dp(18),dp(9))
         if(!compact)root.addView(counter,-1,-2)
-        fun go(to:Int){
-            setResult(RESULT_OK,Intent().putExtra("nav",to));finish()
-        }
+
         query=EditText(this).apply{
             hint=getString(R.string.placesactivity_search_by_name);textSize=16f;setTextColor(dark);setHintTextColor(grey)
-            background=shape(sheetColor,16)
+            background=host.shape(sheetColor,16)
             setCompoundDrawablesWithIntrinsicBounds(icon(R.drawable.g_search,grey),null,null,null)
             compoundDrawablePadding=dp(10)
             setPadding(dp(14),0,dp(10),0)
@@ -86,28 +93,20 @@ class PlacesActivity:GeoActivity() {
         empty=title("",16,grey).apply{gravity=Gravity.CENTER;setPadding(dp(20),dp(24),dp(20),dp(12))}
         root.addView(empty,-1,-2)
         val addPlaces=action("＋  "+getString(R.string.add_places)){go(1)}.apply{
-            background=shape(pageColor,16).apply{setStroke(dp(1),teal,dp(5).toFloat(),dp(4).toFloat())}
+            background=host.shape(pale,16).apply{setStroke(dp(1),teal,dp(5).toFloat(),dp(4).toFloat())}
         }
         results=ListView(this).apply{
             divider=android.graphics.drawable.ColorDrawable(pale);dividerHeight=dp(10);setPadding(dp(14),dp(10),dp(14),dp(16))
             if(onlySaved)addFooterView(addPlaces,null,false)
-            clipToPadding=false;adapter=this@PlacesActivity.adapter
-            setOnItemClickListener { _,_,i,_->this@PlacesActivity.adapter.items.getOrNull(i)?.let{showPlace(it)} }
+            clipToPadding=false;adapter=this@PlacesPane.adapter
+            setOnItemClickListener { _,_,i,_->this@PlacesPane.adapter.items.getOrNull(i)?.let{showPlace(it)} }
         }
         root.addView(results,LinearLayout.LayoutParams(-1,0,1f))
-        val nav=navigation(if(onlySaved)2 else 1){go(it)}
-        root.addView(nav,-1,-2)
-        root.addOnLayoutChangeListener{_,_,t,_,b,_,_,_,_->
-            val small=b-t<dp(330)
-            nav.visibility=if(small&&query.hasFocus())View.GONE else View.VISIBLE
-            if(!onlySaved)top.visibility=if(small)View.GONE else View.VISIBLE
-        }
-        setContentView(root)
-        window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_HIDDEN or WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+        screen=root
         if(!onlySaved)category=prefs.getString("category",null)
-        if(intent.getBooleanExtra("search",false)){
+        if(search){
             query.requestFocus()
-            query.postDelayed({getSystemService(android.view.inputmethod.InputMethodManager::class.java).showSoftInput(query,0)},280)
+            query.postDelayed({if(!closed)getSystemService(android.view.inputmethod.InputMethodManager::class.java).showSoftInput(query,0)},280)
         }
         query.addTextChangedListener(object:TextWatcher{
             override fun afterTextChanged(s:Editable?) { if(ready)filter() }
@@ -117,7 +116,7 @@ class PlacesActivity:GeoActivity() {
         io.execute {
             val rows=runCatching { catalog.seedIfNeeded();catalog.places() }.getOrDefault(emptyList())
             runOnUiThread{
-                if(isDestroyed||isFinishing)return@runOnUiThread
+
                 all=rows
                 if(rows.isNotEmpty()){
                     val removed=favorites-rows.map{it.id}.toSet()
@@ -132,7 +131,7 @@ class PlacesActivity:GeoActivity() {
                     chip.tag=cat
                     categories.addView(chip,LinearLayout.LayoutParams(-2,-2).apply{marginEnd=dp(7)})
                 }
-                val initial=state?.getString("detail")?:if(state==null)intent.getStringExtra("place") else null
+                val initial=state?.getString("detail")?:direct
                 if(initial!=null){
                     val match=all.firstOrNull{it.id==initial}
                     if(match!=null)showPlace(match)
@@ -142,6 +141,7 @@ class PlacesActivity:GeoActivity() {
                 results.setSelectionFromTop(prefs.getInt("position",0).coerceIn(0,maxOf(0,adapter.count-1)),prefs.getInt("offset",0))
             }
         }
+        return root
     }
     private fun hideKeyboard(){
         getSystemService(android.view.inputmethod.InputMethodManager::class.java).hideSoftInputFromWindow(query.windowToken,0)
@@ -169,9 +169,11 @@ class PlacesActivity:GeoActivity() {
         if(url.startsWith("https://"))runCatching{startActivity(Intent(Intent.ACTION_VIEW,Uri.parse(url)))}
     }
     private var detail:String?=null
-    override fun onSaveInstanceState(outState:Bundle){
+    fun save():Bundle{
+        val outState=Bundle()
+        outState.putString("direct",direct);outState.putBoolean("saved",onlySaved)
         outState.putString("detail",detail);outState.putString("waiting",waiting)
-        super.onSaveInstanceState(outState)
+        return outState
     }
     @android.annotation.SuppressLint("MissingPermission")
     private fun distance(p:Place):String {
@@ -195,61 +197,72 @@ class PlacesActivity:GeoActivity() {
         }
         io.execute{
             val bmp=runCatching{assets.open("images/"+p.id+".jpg").use{BitmapFactory.decodeStream(it)}}.getOrNull()
-            if(bmp!=null)runOnUiThread{if(!isDestroyed)photo.setImageBitmap(bmp)}
+            if(bmp!=null)runOnUiThread{photo.setImageBitmap(bmp)}
         }
-        val dialog=android.app.Dialog(this,R.style.GeoTheme)
+        val dialog=android.app.Dialog(host,R.style.GeoTheme)
         val content=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setBackgroundColor(pale)}
         val scroll=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL}
         val banner=FrameLayout(this).apply{
             addView(photo,-1,-1)
-            addView(iconButton(R.drawable.g_back,R.string.main_back){dialog.dismiss()},FrameLayout.LayoutParams(dp(46),dp(46)).apply{setMargins(dp(16),dp(14),0,0)})
+            addView(host.iconButton(R.drawable.g_back,R.string.main_back){dialog.dismiss()},FrameLayout.LayoutParams(dp(48),dp(48)).apply{setMargins(dp(16),dp(14),0,0)})
+            bell=host.iconButton(R.drawable.g_bell,R.string.remind){remind(p.id)}
+            addView(bell,FrameLayout.LayoutParams(dp(48),dp(48),Gravity.END).apply{setMargins(0,dp(14),dp(76),0)})
+            updateBell(p.id)
             val heart=action(""){}
             bindFavorite(heart,p)
-            addView(heart,FrameLayout.LayoutParams(dp(46),dp(46),Gravity.END).apply{setMargins(0,dp(14),dp(16),0)})
+            addView(heart,FrameLayout.LayoutParams(dp(48),dp(48),Gravity.END).apply{setMargins(0,dp(14),dp(16),0)})
         }
         scroll.addView(banner,-1,dp(236))
         val body=LinearLayout(this).apply{
             orientation=LinearLayout.VERTICAL;setPadding(dp(20),dp(10),dp(20),dp(12))
-            background=shape(pale,26,false)
+            background=host.shape(pale,26,false)
             addView(title(p.category,13,teal,true).apply{
                 background=bg(getColor(R.color.tint),18);setPadding(dp(12),dp(6),dp(12),dp(6))
             },-2,-2)
             addView(title(p.name,24,dark,true).apply{setPadding(0,dp(12),0,0)})
             addView(title(distance(p),15,dark,true).apply{setPadding(0,dp(12),0,dp(6))})
             addView(title(p.address,15,teal,true))
-            addView(title(p.history,16,dark).apply{setLineSpacing(dp(3).toFloat(),1f);setPadding(0,dp(16),0,dp(16))})
-            reminderLabel=action(reminderText(p.id)){remind(p.id)}.apply{
-                background=shape();setCompoundDrawablesWithIntrinsicBounds(icon(R.drawable.g_bell),null,null,null)
+            addView(action(getString(R.string.placesactivity_show_on_map)){choose(p.id,false)}.apply{
+                background=host.shape(getColor(R.color.tint),16,false)
+                minHeight=dp(50)
+                setCompoundDrawablesWithIntrinsicBounds(icon(R.drawable.g_pin),null,null,null)
+                compoundDrawablePadding=dp(8)
+            },LinearLayout.LayoutParams(-1,-2).apply{topMargin=dp(16)})
+            addView(title(p.history,16,dark).apply{setLineSpacing(dp(3).toFloat(),1f);setPadding(0,dp(20),0,dp(20))})
+            addView(View(context).apply{setBackgroundColor(getColor(R.color.border))},-1,dp(1))
+            fun link(label:String,url:String){
+                addView(title(label,13,teal).apply{
+                    paintFlags=paintFlags or Paint.UNDERLINE_TEXT_FLAG
+                    gravity=Gravity.CENTER_VERTICAL;minHeight=dp(48)
+                    isFocusable=true;setOnClickListener{open(url)}
+                },-1,-2)
             }
-            addView(reminderLabel,-1,-2)
-            addView(action(getString(R.string.placesactivity_show_on_map)){
-                setResult(RESULT_OK,Intent().putExtra("place",p.id));finish()
-            }.apply{background=null},-1,-2)
-            addView(action(getString(R.string.placesactivity_information_source)){open(p.source)})
+            link(getString(R.string.placesactivity_information_source),p.source)
             if(p.credit.isNotEmpty()){
                 addView(title(getString(R.string.placesactivity_photo)+p.credit+" · "+p.license,13,grey))
-                addView(action(getString(R.string.placesactivity_photo_on_wikimedia_commons)){open(p.photoSource)})
+                link(getString(R.string.placesactivity_photo_on_wikimedia_commons),p.photoSource)
                 val license=when(p.license){
                     "CC0"->"publicdomain/zero/1.0"
                     "Public domain"->"publicdomain/mark/1.0"
                     else->"licenses/"+p.license.removePrefix("CC ").lowercase().replace(" ","/")
                 }
-                addView(action(getString(R.string.placesactivity_terms_of_use)){open("https://creativecommons.org/$license/")})
+                link(getString(R.string.placesactivity_terms_of_use),"https://creativecommons.org/$license/")
             }
         }
         scroll.addView(body,LinearLayout.LayoutParams(-1,-2).apply{topMargin=-dp(20)})
         content.addView(ScrollView(this).apply{addView(scroll)},LinearLayout.LayoutParams(-1,0,1f))
         content.addView(action(getString(R.string.route_to)){
-            setResult(RESULT_OK,Intent().putExtra("place",p.id).putExtra("route",true));finish()
+            choose(p.id,true)
         }.apply{background=bg(teal,16);setTextColor(getColor(R.color.on_accent));textSize=16f},
             LinearLayout.LayoutParams(-1,dp(52)).apply{setMargins(dp(18),dp(10),dp(18),dp(14))})
         dialog.setContentView(content)
         dialog.setOnDismissListener{
             detail=null
-            if(!isDestroyed&&intent.getStringExtra("place")!=null&&!isChangingConfigurations)finish()
+            bell=null
+            if(!closed&&direct!=null)go(if(host.fromProfile())3 else 0)
         }
         dialog.show()
-        dialog.window?.let{it.setLayout(-1,-1);bars(it)}
+        dialog.window?.let{it.setLayout(-1,-1);host.bars(it)}
         detailDialog=dialog
     }
     private var detailDialog:android.app.Dialog?=null
@@ -261,7 +274,7 @@ class PlacesActivity:GeoActivity() {
         val heart=icon(if(liked)R.drawable.g_liked else R.drawable.g_heart)
         view.setCompoundDrawablesWithIntrinsicBounds(null,heart,null,null)
         view.setPadding(0,dp(11),0,0)
-        view.background=shape(sheetColor,24,false)
+        view.background=host.shape(sheetColor,24,false)
         view.setOnClickListener{
             toggleFavorite(p.id)
             bindFavorite(view,p)
@@ -274,15 +287,21 @@ class PlacesActivity:GeoActivity() {
         val df=java.text.DateFormat.getDateTimeInstance(3,3,resources.configuration.locales[0])
         return getString(R.string.reminder_for,df.format(java.util.Date(time)))
     }
-    override fun onResume(){
-        super.onResume()
-        detail?.let{reminderLabel?.text=reminderText(it)}
+    private fun updateBell(id:String){
+        val scheduled=visits.time(id)>System.currentTimeMillis()
+        bell?.apply{
+            contentDescription=reminderText(id)
+            tooltipText=contentDescription
+            background=host.shape(if(scheduled)teal else sheetColor,24,false)
+            setImageDrawable(icon(R.drawable.g_bell,if(scheduled)getColor(R.color.on_accent) else teal))
+        }
     }
+    fun resume(){detail?.let{updateBell(it)}}
     private fun remind(id:String){
         if(visits.time(id)>0L){
             AlertDialog.Builder(this).setTitle(reminderText(id))
                 .setPositiveButton(R.string.change){_,_->prepareVisit(id)}
-                .setNegativeButton(R.string.cancel_visit){_,_->visits.cancel(id);reminderLabel?.text=reminderText(id)}
+                .setNegativeButton(R.string.cancel_visit){_,_->visits.cancel(id);updateBell(id)}
                 .show()
         }else prepareVisit(id)
     }
@@ -295,10 +314,10 @@ class PlacesActivity:GeoActivity() {
         }
         if(android.os.Build.VERSION.SDK_INT>=33&&checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)!=0){
             waiting=id
-            requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS),190)
+            host.requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS),190)
             return
         }
-        if(!visits.available()){notificationHelp();return}
+        if(!visits.available()){host.notificationHelp();return}
         val cal=java.util.Calendar.getInstance()
         cal.timeInMillis=visits.time(id).takeIf{it>System.currentTimeMillis()}?:System.currentTimeMillis()+3600000
         android.app.DatePickerDialog(this,{_,year,month,day->
@@ -308,31 +327,28 @@ class PlacesActivity:GeoActivity() {
                 if(cal.timeInMillis<=System.currentTimeMillis())Toast.makeText(this,R.string.future,Toast.LENGTH_LONG).show()
                 else runCatching{
                     visits.schedule(id,cal.timeInMillis)
-                    reminderLabel?.text=reminderText(id)
+                    updateBell(id)
                     Toast.makeText(this,reminderText(id),Toast.LENGTH_LONG).show()
                 }.onFailure{Toast.makeText(this,R.string.notify_error,Toast.LENGTH_LONG).show()}
             },cal.get(11),cal.get(12),android.text.format.DateFormat.is24HourFormat(this)).show()
         },cal.get(1),cal.get(2),cal.get(5)).apply{datePicker.minDate=System.currentTimeMillis()}.show()
     }
-    override fun onRequestPermissionsResult(code:Int,permissions:Array<out String>,results:IntArray){
-        super.onRequestPermissionsResult(code,permissions,results)
-        if(code==190){
-            val id=waiting
-            waiting=null
-            if(results.firstOrNull()==0&&id!=null)prepareVisit(id) else notificationHelp()
-        }
+    fun permission(results:IntArray){
+        val id=waiting
+        waiting=null
+        if(results.firstOrNull()==0&&id!=null)prepareVisit(id) else host.notificationHelp()
     }
     private inner class Holder {
-        val image=ImageView(this@PlacesActivity).apply{scaleType=ImageView.ScaleType.CENTER_CROP}
+        val image=ImageView(this@PlacesPane).apply{scaleType=ImageView.ScaleType.CENTER_CROP}
         val type=title("",12,teal,true)
         val favorite=action(""){}.apply{isFocusable=false}
         val name=title("",17,dark,true)
         val summary=title("",14,grey)
-        val root=LinearLayout(this@PlacesActivity).apply{
+        val root=LinearLayout(this@PlacesPane).apply{
             background=shape();gravity=Gravity.CENTER_VERTICAL;setPadding(dp(10),dp(10),dp(6),dp(10))
             image.background=bg(pale,13);image.clipToOutline=true
             addView(image,dp(76),dp(80))
-            addView(LinearLayout(this@PlacesActivity).apply{
+            addView(LinearLayout(this@PlacesPane).apply{
                 orientation=LinearLayout.VERTICAL;setPadding(dp(12),0,0,0)
                 name.textSize=16f;name.setSingleLine(false)
                 type.setPadding(0,dp(5),0,dp(4))
@@ -363,21 +379,26 @@ class PlacesActivity:GeoActivity() {
                     }.getOrNull()
                     if(bmp!=null){
                         images.put(p.id,bmp)
-                        runOnUiThread{if(!isDestroyed&&h.image.tag==p.id)h.image.setImageBitmap(bmp)}
+                        runOnUiThread{if(h.image.tag==p.id)h.image.setImageBitmap(bmp)}
                     }
                 }
             }
             return h.root
         }
     }
-    override fun onPause(){
+    fun pause(){
         if(ready)prefs.edit().putString("query",query.text.toString()).putString("category",category)
             .putInt("position",results.firstVisiblePosition).putInt("offset",results.getChildAt(0)?.top?:0).apply()
-        super.onPause()
+
     }
-    override fun onDestroy(){
+    fun close(){
+        if(closed)return
+        closed=true
+        pause()
+        hideKeyboard()
+        (screen.parent as? ViewGroup)?.removeView(screen)
         detailDialog?.setOnDismissListener(null);detailDialog?.dismiss()
         io.execute{catalog.close()};io.shutdown()
-        super.onDestroy()
+
     }
 }

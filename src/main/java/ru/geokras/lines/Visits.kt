@@ -90,7 +90,7 @@ class VisitReceiver:BroadcastReceiver(){
 
 internal fun Activity.notificationHelp(){
     AlertDialog.Builder(this).setMessage(R.string.notify_denied)
-        .setPositiveButton(R.string.main_settings){_,_->
+        .setPositiveButton(R.string.locationcontrol_settings){_,_->
             runCatching{startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE,packageName))}
         }.setNegativeButton(R.string.main_cancel,null).show()
 }

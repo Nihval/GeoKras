@@ -37,7 +37,6 @@
     <string name="main_my_location">"◎  Моё местоположение"</string>
     <string name="main_undo">"↶ Назад"</string>
     <string name="main_route_preference">"Критерий маршрута"</string>
-    <string name="main_settings">"Настройки"</string>
     <string name="main_save">"Сохранить"</string>
     <string name="main_reset">"Сбросить"</string>
     <string name="main_saved">"Сохранено ✓"</string>
@@ -68,10 +67,8 @@
     <string name="main_appearance">"Оформление"</string>
     <string name="main_light_theme">"Светлая тема"</string>
     <string name="main_dark_theme">"Тёмная тема"</string>
-    <string name="main_speed_f_km_h">"Скорость: %1$.1f км/ч"</string>
     <string name="main_allow_stairs">"Разрешить лестницы"</string>
     <string name="main_preferred_surface_for_comfortable_routes">"Покрытие для комфортного пути"</string>
-    <string name="main_speed_drops_by_on_stairs_krasnoyarsk_net">"На лестницах скорость снижена на 40%. Сеть Красноярска от 22.12.2026. Данные могут быть неполными."</string>
     <string name="main_catalogue_data">"Данные каталога"</string>
     <string name="main_refresh_catalogue">"Обновить каталог"</string>
     <string name="main_check_for_updates">"Проверить обновления"</string>
@@ -94,7 +91,7 @@
     <string name="placesactivity_reset">"Сбросить"</string>
     <string name="placesactivity_all">"Все"</string>
     <string name="placesactivity_found_d_of_d">"Найдено: %1$d из %2$d"</string>
-    <string name="placesactivity_catalogue_unavailable_refresh_it_in_map">"Каталог недоступен. Обновите данные в настройках карты."</string>
+    <string name="placesactivity_catalogue_unavailable_refresh_it_in_map">Обновите каталог в разделе «Профиль → О приложении»</string>
     <string name="placesactivity_no_places_found_change_your_search_or_re">"Мест не найдено. Измените запрос или сбросьте фильтры."</string>
     <string name="placesactivity_distance_unavailable">"Расстояние недоступно"</string>
     <string name="placesactivity_straight_line">"По прямой · "</string>
@@ -102,7 +99,7 @@
     <string name="placesactivity_f_km">"%.2f км"</string>
     <string name="placesactivity_information_source">"Источник сведений"</string>
     <string name="placesactivity_photo">"Фото · "</string>
-    <string name="placesactivity_photo_on_wikimedia_commons">"Фотография на Wikimedia Commons"</string>
+    <string name="placesactivity_photo_on_wikimedia_commons">Wikimedia Commons</string>
     <string name="placesactivity_terms_of_use">"Условия использования"</string>
     <string name="placesactivity_show_on_map">"Показать на карте"</string>
     <string name="placesactivity_close">"Закрыть"</string>
@@ -165,4 +162,5 @@
     <string name="visit_short">Напоминания</string>
     <string name="route_failed">Измените старт или параметры ходьбы</string>
     <string name="approach_gap">До места ещё ≈%1$d м по прямой. Последний участок не проверен.</string>
+    <string name="app_data">О приложении</string>
 </resources>

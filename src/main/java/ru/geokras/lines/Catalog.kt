@@ -144,8 +144,7 @@ internal class Catalog(private val ctx:Context):SQLiteOpenHelper(ctx,"catalog.db
                 val summary=if(count==0)ctx.getString(R.string.catalog_no_places_saved_check_your_connection_an)
                     else if(updated==0L)ctx.getString(R.string.catalog_built_in_catalogue_places_d,count)
                     else ctx.getString(R.string.catalog_places_on_device_d_nlast_updated,count)+DateFormat.getDateTimeInstance(DateFormat.SHORT,DateFormat.SHORT,ctx.resources.configuration.locales[0]).format(Date(updated))
-                val preview=places().take(3).joinToString(" · "){it.name}
-                listOf(message,summary,preview).filter{it.isNotBlank()}.joinToString("\n")
+                listOf(message,summary).filter{it.isNotBlank()}.joinToString("\n")
             }.getOrDefault(ctx.getString(R.string.catalog_local_storage_unavailable_try_again))
             done()
         }

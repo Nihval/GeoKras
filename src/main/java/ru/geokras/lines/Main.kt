@@ -27,10 +27,12 @@ class Main:GeoActivity(){
     override fun onResume(){
         super.onResume()
         foreground=true
-        geoControl.visible(tab!=2&&!profileOpen)
+        places?.resume()
+        geoControl.visible(tab!=2&&!profileOpen&&places==null)
     }
     override fun onRequestPermissionsResult(code:Int,permissions:Array<out String>,results:IntArray){
         super.onRequestPermissionsResult(code,permissions,results)
+        if(code==190)places?.permission(results)
         if(code==150)geoControl.permissionResult()
     }
     private val catalog by lazy { Catalog(this) }
@@ -71,7 +73,7 @@ class Main:GeoActivity(){
     private val surfaces get()=listOf(getString(R.string.main_any),getString(R.string.main_asphalt),getString(R.string.main_paving),getString(R.string.main_gravel))
     private var tab=0
     private var mode=0
-    private var speed=5.0
+    private val speed=5.0
     private var stairs=true
     private var surface=0
     private var ticket=0
@@ -82,7 +84,7 @@ class Main:GeoActivity(){
     private fun row()=LinearLayout(this).apply{gravity=Gravity.CENTER_VERTICAL}
     private fun col()=row().apply{orientation=LinearLayout.VERTICAL}
     private fun LinearLayout.cell(v:View,w:Float=1f){
-        addView(v,LinearLayout.LayoutParams(0,-2,w).apply{setMargins(dp(2),dp(2),dp(2),dp(2))})
+        addView(v,LinearLayout.LayoutParams(0,-2,w).apply{setMargins(dp(5),dp(5),dp(5),dp(5))})
     }
     private fun text(s:String,size:Int=14)=TextView(this).apply{
         text=s;textSize=size.toFloat();setTextColor(dark);setPadding(dp(6),dp(3),dp(6),dp(3))
@@ -120,8 +122,7 @@ class Main:GeoActivity(){
             background=shape(sheetColor,26);gravity=Gravity.CENTER_VERTICAL
             setPadding(dp(18),0,dp(8),0);maxLines=1;ellipsize=android.text.TextUtils.TruncateAt.END
             setOnClickListener{browse(null,false,true)}
-        },LinearLayout.LayoutParams(0,dp(48),1f).apply{marginEnd=dp(10)})
-        tools.addView(iconButton(R.drawable.g_tune,R.string.main_settings){settings()},dp(48),dp(48))
+        },LinearLayout.LayoutParams(0,dp(48),1f))
         frame.addView(tools,FrameLayout.LayoutParams(-1,-2,Gravity.TOP).apply{setMargins(dp(15),dp(12),dp(15),0)})
         val locate=iconButton(R.drawable.g_gps,R.string.main_my_location){awaitingGps=target!=null;geoControl.locate()}
         val badge=text("",12).apply{setBackgroundColor(getColor(R.color.surface));visibility=View.GONE}
@@ -174,8 +175,7 @@ class Main:GeoActivity(){
             }})
         })
         panel.addView(info,-1,-2)
-        criterion=button(""){AlertDialog.Builder(this).setTitle(getString(R.string.main_route_preference))
-            .setItems(modes.toTypedArray()){_,i->mode=i;refresh()}.show()}
+        criterion=button(""){routeOptions()}
         criterion.maxLines=1;criterion.setAutoSizeTextTypeUniformWithConfiguration(9,14,1,1)
         save=button(getString(R.string.main_save)){store()}
         style(save,true)
@@ -187,8 +187,12 @@ class Main:GeoActivity(){
         side.addView(panel)
         sideScroll.visibility=View.GONE
         adjustSide={updateSide()}
-        root.addView(navigation(0){navigate(it)},-1,-2)
-        setContentView(FrameLayout(this).apply{addView(root,-1,-1)})
+        nav=navigation{navigate(it)}
+        highlight(nav,0)
+        setContentView(col().apply{
+            addView(FrameLayout(this@Main).apply{addView(root,-1,-1)},LinearLayout.LayoutParams(-1,0,1f))
+            addView(nav,-1,-2)
+        })
         syncCatalog(false)
         val draft=prefs.getString("draft",null)
         if(draft!=null&&JSONObject(draft).optInt("tab")==0)restore(JSONObject(draft)) else select(0)
@@ -201,6 +205,7 @@ class Main:GeoActivity(){
             prefs.edit().remove("returnProfile").apply()
             account()
         }
+        state?.getBundle("places")?.let{browse(it.getString("direct"),it.getBoolean("saved"),state=it)}
         handleVisit(intent)
     }
     private fun preview(p:Place){
@@ -220,7 +225,7 @@ class Main:GeoActivity(){
             })
             addView(button("×"){map.selected=null;refresh()}.apply{contentDescription=getString(R.string.placesactivity_close)},dp(46),dp(46))
         },-1,-2)
-        preview.addView(button(getString(R.string.open_place)){browse(p.id)}.also{style(it,true)},-1,-2)
+        preview.addView(button(getString(R.string.open_place)){browse(p.id)}.also{style(it,true)},LinearLayout.LayoutParams(-1,-2).apply{topMargin=dp(12)})
     }
     private fun loadPins(){
         pool.execute{
@@ -238,16 +243,27 @@ class Main:GeoActivity(){
         setIntent(intent)
         handleVisit(intent)
     }
-    private fun browse(id:String?,savedOnly:Boolean=false,search:Boolean=false){
-        startActivityForResult(Intent(this,PlacesActivity::class.java).putExtra("place",id).putExtra("saved",savedOnly).putExtra("search",search),180)
+    private lateinit var nav:LinearLayout
+    private var places:PlacesPane?=null
+    internal fun fromProfile()=profileOpen
+    private fun browse(id:String?,savedOnly:Boolean=false,search:Boolean=false,state:Bundle?=null){
+        places?.close()
+        geoControl.visible(false)
+        highlight(nav,if(savedOnly)2 else 1)
+        home.visibility=View.INVISIBLE
+        val pane=PlacesPane(this,savedOnly,id,::navigate,::choosePlace)
+        places=pane
+        val content=pane.create(state,search)
+        (home.parent as ViewGroup).addView(content,-1,-1)
+        content.isClickable=true
+        fade(content)
     }
-    override fun onActivityResult(requestCode:Int,resultCode:Int,data:Intent?){
-        super.onActivityResult(requestCode,resultCode,data)
-        if(requestCode==180&&resultCode==RESULT_OK&&data!=null){
-            if(data.hasExtra("nav")){navigate(data.getIntExtra("nav",0));return}
-            navigate(0)
-            val id=data.getStringExtra("place")
-            val route=data.getBooleanExtra("route",false)
+    private fun fade(content:View){
+        content.alpha=.5f
+        content.animate().alpha(1f).setDuration(140).start()
+    }
+    private fun choosePlace(id:String,route:Boolean){
+        navigate(0)
             fun accept(p:Place?){
                 if(isDestroyed||isFinishing)return
                 if(p==null){toast(getString(R.string.missing_place));return}
@@ -266,7 +282,6 @@ class Main:GeoActivity(){
                 val p=runCatching{catalog.seedIfNeeded();catalog.places().firstOrNull{it.id==id}}.getOrNull()
                 runOnUiThread{accept(p)}
             }
-        }
     }
     private fun cancelTarget(){
         target=null
@@ -296,12 +311,16 @@ class Main:GeoActivity(){
     }
     private var profileScreen:View?=null
     private fun navigate(index:Int){
+        places?.close()
+        places=null
+        currentFocus?.let{getSystemService(android.view.inputmethod.InputMethodManager::class.java).hideSoftInputFromWindow(it.windowToken,0)}
+        highlight(nav,index)
         profileScreen?.let{(home.parent as ViewGroup).removeView(it)}
         profileScreen=null
         profileOpen=false
         home.visibility=View.VISIBLE
         when(index){
-            0->geoControl.visible(foreground && tab!=2)
+            0->{fade(home);geoControl.visible(foreground && tab!=2)}
             1,2->browse(null,index==2)
             3->account()
         }
@@ -309,13 +328,14 @@ class Main:GeoActivity(){
     @Deprecated("Back on legacy Android")
     override fun onBackPressed(){
         when{
-            profileOpen->navigate(0)
+            places!=null||profileOpen->navigate(0)
             preview.visibility==View.VISIBLE->{map.selected=null;refresh()}
             target!=null->select(0)
             else->super.onBackPressed()
         }
     }
     override fun onSaveInstanceState(outState:Bundle){
+        places?.let{outState.putBundle("places",it.save())}
         outState.putBoolean("profile",profileOpen)
         super.onSaveInstanceState(outState)
     }
@@ -331,7 +351,8 @@ class Main:GeoActivity(){
         val body=col().apply{gravity=Gravity.TOP;setPadding(dp(20),dp(26),dp(20),dp(24))}
         val scroll=ScrollView(this).apply{isFillViewport=true;addView(body,-1,-2)}
         root.addView(scroll,LinearLayout.LayoutParams(-1,0,1f))
-        root.addView(navigation(3){navigate(it)},-1,-2)
+        highlight(nav,3)
+        fade(scroll)
         fun block(v:View,margin:Int=14){
             body.addView(v,LinearLayout.LayoutParams(-1,-2).apply{topMargin=dp(margin)})
         }
@@ -415,7 +436,9 @@ class Main:GeoActivity(){
             else{visits.enabled=true;account();if(!visits.available())notificationHelp()}
         }
         option(R.drawable.g_clock,R.string.main_history,saved.length().toString()){navigate(0);history()}
-        option(R.drawable.g_tune,R.string.main_settings){settings()}
+        option(R.drawable.g_tune,R.string.route_options){routeOptions()}
+        option(R.drawable.g_grid,R.string.app_data){appData()}
+        option(R.drawable.g_pin,R.string.main_check_for_updates){checkUpdates()}
         val date=java.text.DateFormat.getDateTimeInstance(3,3,resources.configuration.locales[0])
         for(id in visits.entries()){
             val title=map.attractions.firstOrNull{it.id==id}?.name?:id
@@ -438,10 +461,10 @@ class Main:GeoActivity(){
         refresh()
     }
     private fun points()=JSONArray().apply{map.points.forEach{put(JSONArray().put(it.lat).put(it.lon))}}
-    private fun snapshot()=JSONObject().put("tab",tab).put("destination",destination).put("placeId",destinationId).put("mode",mode).put("speed",speed)
+    private fun snapshot()=JSONObject().put("tab",tab).put("destination",destination).put("placeId",destinationId).put("mode",mode)
         .put("stairs",stairs).put("surface",surface).put("points",points()).put("title",result.text.toString())
     private fun restore(o:JSONObject){
-        mode=o.getInt("mode");speed=o.getDouble("speed");stairs=o.getBoolean("stairs");surface=o.getInt("surface")
+        mode=o.getInt("mode");stairs=o.getBoolean("stairs");surface=o.getInt("surface")
         select(o.getInt("tab"))
         destination=o.optString("destination")
         destinationId=o.optString("placeId")
@@ -479,7 +502,7 @@ class Main:GeoActivity(){
         adjustSide()
         info.setOnClickListener{AlertDialog.Builder(this).setMessage(info.text).setPositiveButton(android.R.string.ok,null).show()}
         val id=++ticket
-        criterion.text=modes[mode];criterion.contentDescription=getString(R.string.main_route_preference)+", "+modes[mode]
+        criterion.text=modes[mode]+" ▾";criterion.contentDescription=getString(R.string.main_route_preference)+", "+modes[mode]
         save.isEnabled=false;save.text=getString(R.string.main_save);save.alpha=.55f
         map.line=emptyList();map.invalidate()
         target?.let{
@@ -565,37 +588,65 @@ class Main:GeoActivity(){
     }
     private fun toast(msg:String)=Toast.makeText(this,msg,Toast.LENGTH_LONG).show()
     private fun open(url:String){runCatching{startActivity(Intent(Intent.ACTION_VIEW,Uri.parse(url)))}.onFailure{toast(getString(R.string.main_no_browser_found))}}
-    private fun settings(){
-        val box=col().apply{setPadding(dp(14),dp(6),dp(14),dp(6))}
-        val language=choice(box,getString(R.string.main_language),listOf(getString(R.string.main_system_default),getString(R.string.main_russian),getString(R.string.main_english)),"language")
-        val themeChoice=choice(box,getString(R.string.main_appearance),listOf(getString(R.string.main_system_default),getString(R.string.main_light_theme),getString(R.string.main_dark_theme)),"theme")
-        val value=text(getString(R.string.main_speed_f_km_h,speed),16)
-        box.addView(value)
-        val slider=SeekBar(this).apply{max=22;progress=(speed*2-2).roundToInt()
-            setOnSeekBarChangeListener(object:SeekBar.OnSeekBarChangeListener{
-                override fun onProgressChanged(v:SeekBar,n:Int,user:Boolean){value.text=getString(R.string.main_speed_f_km_h,1+n/2.0)}
-                override fun onStartTrackingTouch(v:SeekBar){}
-                override fun onStopTrackingTouch(v:SeekBar){}
-            })}
-        box.addView(slider)
-        val allow=CheckBox(this).apply{text=getString(R.string.main_allow_stairs);isChecked=stairs}
-        box.addView(allow)
-        box.addView(text(getString(R.string.main_preferred_surface_for_comfortable_routes)))
-        val spinner=Spinner(this).apply{adapter=ArrayAdapter(this@Main,android.R.layout.simple_spinner_dropdown_item,surfaces);setSelection(surface)}
-        box.addView(spinner)
-        box.addView(text(getString(R.string.main_speed_drops_by_on_stairs_krasnoyarsk_net),13))
-        box.addView(button("© OpenStreetMap · ODbL"){open("https://www.openstreetmap.org/copyright")})
-        box.addView(text(getString(R.string.main_catalogue_data),17))
-        catalogStatus=text(if(syncing)getString(R.string.main_updating_catalogue) else catalog.status,13)
-        box.addView(catalogStatus)
+    private fun routeOptions(){
+        var selected=mode
+        var covering=surface
+        val box=col().apply{setPadding(dp(18),dp(10),dp(18),dp(12))}
+        fun label(id:Int)=text(getString(id),14).apply{setTextColor(softColor)}
+        box.addView(label(R.string.main_route_preference))
+        val group=RadioGroup(this)
+        val surfaceLabel=label(R.string.main_preferred_surface_for_comfortable_routes)
+        lateinit var pick:Button
+        pick=button(surfaces[covering]+"  ▾"){
+            AlertDialog.Builder(this).setTitle(R.string.main_preferred_surface_for_comfortable_routes)
+                .setSingleChoiceItems(surfaces.toTypedArray(),covering){d,i->
+                    covering=i
+                    pick.text=surfaces[i]+"  ▾"
+                    d.dismiss()
+                }.show()
+        }
+        fun update(){
+            val visibility=if(selected==2)View.VISIBLE else View.GONE
+            surfaceLabel.visibility=visibility
+            pick.visibility=visibility
+        }
+        modes.forEachIndexed{i,name->
+            group.addView(RadioButton(this).apply{
+                id=View.generateViewId();text=name;minimumHeight=dp(48);setTextColor(inkColor)
+                isChecked=i==selected
+                setOnClickListener{selected=i;update()}
+            },-1,-2)
+        }
+        box.addView(group,-1,-2)
+        val allow=Switch(this).apply{
+            text=getString(R.string.main_allow_stairs);isChecked=stairs
+            minimumHeight=dp(60);setTextColor(inkColor)
+        }
+        box.addView(allow,-1,-2)
+        box.addView(surfaceLabel)
+        box.addView(pick,-1,-2)
+        update()
+        AlertDialog.Builder(this).setTitle(R.string.route_options).setView(ScrollView(this).apply{addView(box)})
+            .setPositiveButton(R.string.main_apply){_,_->mode=selected;stairs=allow.isChecked;surface=covering;refresh()}
+            .setNegativeButton(R.string.main_cancel,null).show().window?.setBackgroundDrawable(shape(pageColor,22,false))
+    }
+    private fun appData(){
+        val box=col().apply{setPadding(dp(20),dp(12),dp(20),dp(8))}
+        fun item(view:View){
+            box.addView(view,LinearLayout.LayoutParams(-1,-2).apply{topMargin=dp(10)})
+        }
+        catalogStatus=text(if(syncing)getString(R.string.main_updating_catalogue) else catalog.status,13).apply{setTextColor(softColor)}
+        item(requireNotNull(catalogStatus))
         reloadButton=button(getString(R.string.main_refresh_catalogue)){syncCatalog(true)}.apply{isEnabled=!syncing}
-        box.addView(reloadButton)
-        box.addView(text("GeoKras "+BuildConfig.VERSION_NAME,17))
-        box.addView(button(getString(R.string.main_check_for_updates)){checkUpdates()})
-        box.addView(button("GitHub · Nihval/GeoKras"){open("https://github.com/"+repo)})
-        AlertDialog.Builder(this).setTitle(getString(R.string.main_settings)).setView(ScrollView(this).apply{addView(box)})
-            .setPositiveButton(getString(R.string.main_apply)){_,_->speed=1+slider.progress/2.0;stairs=allow.isChecked;surface=spinner.selectedItemPosition;refresh();appearance(language.selectedItemPosition,themeChoice.selectedItemPosition)}
-            .setNegativeButton(getString(R.string.main_cancel),null).show()
+        item(requireNotNull(reloadButton))
+        fun link(label:String,url:String)=item(text(label).apply{
+            gravity=Gravity.CENTER;minimumHeight=dp(48);setTextColor(accent);setOnClickListener{open(url)}
+        })
+        link("© OpenStreetMap · ODbL","https://www.openstreetmap.org/copyright")
+        link("GitHub · Nihval/GeoKras","https://github.com/"+repo)
+        AlertDialog.Builder(this).setTitle("GeoKras "+BuildConfig.VERSION_NAME)
+            .setView(ScrollView(this).apply{addView(box)}).setPositiveButton(android.R.string.ok,null)
+            .show().window?.setBackgroundDrawable(shape(pageColor,22,false))
     }
     private fun checkUpdates(){
         toast(getString(R.string.main_checking_github))
@@ -609,8 +660,8 @@ class Main:GeoActivity(){
             }
         }
     }
-    override fun onPause(){foreground=false;geoControl.visible(false);prefs.edit().putString("pending",target?.id).putString("draft",snapshot().toString()).apply();super.onPause()}
-    override fun onDestroy(){catalog.shutdown();map.stop();pool.shutdownNow();super.onDestroy()}
+    override fun onPause(){places?.pause();foreground=false;geoControl.visible(false);prefs.edit().putString("pending",target?.id).putString("draft",snapshot().toString()).apply();super.onPause()}
+    override fun onDestroy(){places?.close();catalog.shutdown();map.stop();pool.shutdownNow();super.onDestroy()}
     private fun latest():JSONObject {
         val conn=URL("https://api.github.com/repos/"+repo+"/releases/latest").openConnection()
         conn.connectTimeout=10000
