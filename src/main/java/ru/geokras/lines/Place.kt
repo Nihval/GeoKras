@@ -7,7 +7,8 @@ data class Place(
     val lat:Double=0.0,val lon:Double=0.0,val alternate:String="",val group:String=category
 )
 
-private fun String.normalized()=trim().lowercase().replace('ё','е').replace(Regex("\\s+")," ")
+private val whitespace=Regex("\\s+")
+private fun String.normalized()=trim().lowercase().replace('ё','е').replace(whitespace," ")
 fun List<Place>.matching(query:String,category:String?):List<Place> {
     val part=query.normalized()
     return filter { (category==null || it.group==category) && (it.name.normalized().contains(part)||it.alternate.normalized().contains(part)) }

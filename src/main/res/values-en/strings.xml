@@ -142,4 +142,27 @@
     <string name="archive">Archive</string>
     <string name="archive_hint">Saved route from an earlier version</string>
     <string name="no_visits">No scheduled visits</string>
+    <string name="nav_map">Map</string>
+    <string name="nav_places">Places</string>
+    <string name="find_places">Search places</string>
+    <string name="city">Krasnoyarsk</string>
+    <string name="welcome">Rediscover your city</string>
+    <string name="local_entry">Open local profile</string>
+    <string name="guest_entry">Continue as guest</string>
+    <string name="sign_out">Sign out</string>
+    <string name="rename">Edit name</string>
+    <string name="add_places">Add places from the catalogue</string>
+    <string name="saved_count">Saved places · %1$d</string>
+    <string name="open_place">Open place</string>
+    <string name="retry">Retry</string>
+    <string name="route_options">Route options</string>
+    <string name="map_help">Tap the map to start</string>
+    <string name="profile_help">Map, routes and favourites work without signing in.</string>
+    <string name="profile_local">On this device</string>
+    <string name="profile_intro">Choose a name for this phone. Your profile stays on the device.</string>
+    <string name="empty_saved">Your favourite places will appear here</string>
+    <string name="theme_auto">System theme</string>
+    <string name="visit_short">Reminders</string>
+    <string name="route_failed">Try a different start or walking settings</string>
+    <string name="approach_gap">About %1$d m to the place in a straight line. Final stretch unverified.</string>
 </resources>

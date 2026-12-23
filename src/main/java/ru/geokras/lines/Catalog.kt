@@ -73,6 +73,8 @@ internal class Catalog(private val ctx:Context):SQLiteOpenHelper(ctx,"catalog.db
             for(i in 0 until places.length()){
                 val p=places.getJSONObject(i)
                 val row=p.fields("id","category_id","name","summary","description","address","source","updated_at")
+                require(p.getDouble("lat") in -85.0..85.0 && p.getDouble("lon") in -180.0..180.0)
+                require(p.getString("id").matches(Regex("[a-z0-9-]+")))
                 row.put("lat",p.getDouble("lat"))
                 row.put("lon",p.getDouble("lon"))
                 db.insertOrThrow("places",null,row)
@@ -112,9 +114,9 @@ internal class Catalog(private val ctx:Context):SQLiteOpenHelper(ctx,"catalog.db
             ORDER BY p.name"""
         return readableDatabase.rawQuery(sql,null).use { rows ->
             val list=mutableListOf<Place>()
+            val english=ctx.resources.configuration.locales[0].language=="en"
             while(rows.moveToNext()){
                 fun field(i:Int)=rows.getString(i).orEmpty()
-                val english=ctx.resources.configuration.locales[0].language=="en"
                 fun local(i:Int)=if(english)field(i+12).ifBlank{field(i)} else field(i)
                 list.add(Place(field(0),local(1),local(2),local(3),local(4),local(5),
                     field(6),field(7),field(8),field(9),field(10),rows.getDouble(11),rows.getDouble(12),if(english)field(1) else field(13),field(2)))

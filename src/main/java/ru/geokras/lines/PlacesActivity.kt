@@ -49,46 +49,66 @@ class PlacesActivity:GeoActivity() {
     override fun onCreate(state:Bundle?){
         super.onCreate(state)
         waiting=state?.getString("waiting")
-        window.statusBarColor=getColor(R.color.header)
+        bars()
         val root=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setBackgroundColor(pale)}
-        val top=LinearLayout(this).apply{
-            setBackgroundColor(getColor(R.color.header));gravity=Gravity.CENTER_VERTICAL;setPadding(dp(10),dp(10),dp(12),dp(10))
-            addView(action(getString(R.string.placesactivity_map)){finish()})
-            addView(title(getString(if(onlySaved)R.string.favorites else R.string.placesactivity_catalogue),22,Color.WHITE,true).apply{gravity=Gravity.CENTER},LinearLayout.LayoutParams(0,-2,1f))
-            addView(ImageView(this@PlacesActivity).apply{setImageResource(R.drawable.brand)},dp(40),dp(40))
+        val compact=resources.configuration.screenHeightDp<450
+        val top=title(getString(if(onlySaved)R.string.favorites else R.string.nav_places),28,dark,true)
+        top.setPadding(dp(18),dp(20),dp(14),0)
+        if(!compact||onlySaved)root.addView(top,-1,-2)
+        counter=title(getString(R.string.city),13,grey)
+        counter.setPadding(dp(18),dp(4),dp(18),dp(9))
+        if(!compact)root.addView(counter,-1,-2)
+        fun go(to:Int){
+            setResult(RESULT_OK,Intent().putExtra("nav",to));finish()
         }
-        root.addView(top,-1,-2)
         query=EditText(this).apply{
             hint=getString(R.string.placesactivity_search_by_name);textSize=16f;setTextColor(dark);setHintTextColor(grey)
-            background=bg(getColor(R.color.surface),14);setPadding(dp(14),0,dp(10),0)
+            background=shape(sheetColor,16)
+            setCompoundDrawablesWithIntrinsicBounds(icon(R.drawable.g_search,grey),null,null,null)
+            compoundDrawablePadding=dp(10)
+            setPadding(dp(14),0,dp(10),0)
             setSingleLine();imeOptions=EditorInfo.IME_ACTION_SEARCH
-            setText(prefs.getString("query",""))
+            if(!onlySaved)setText(prefs.getString("query",""))
             setOnEditorActionListener { _,_,_ -> hideKeyboard();true }
         }
-        root.addView(query,LinearLayout.LayoutParams(-1,dp(48)).apply{setMargins(dp(12),dp(12),dp(12),dp(8))})
-        categories=LinearLayout(this)
-        root.addView(HorizontalScrollView(this).apply{
-            isHorizontalScrollBarEnabled=false;setPadding(dp(12),0,dp(12),0);addView(categories)
-        },-1,-2)
-        counter=title(getString(R.string.placesactivity_loading_catalogue),14,grey,true)
-        root.addView(LinearLayout(this).apply{
-            gravity=Gravity.CENTER_VERTICAL;setPadding(dp(16),dp(4),dp(12),dp(4))
-            addView(counter,LinearLayout.LayoutParams(0,-2,1f))
-            addView(action(getString(R.string.placesactivity_reset)){
+        val searchBox=LinearLayout(this).apply{
+            setPadding(dp(14),dp(4),dp(14),dp(10))
+            addView(query,LinearLayout.LayoutParams(0,dp(48),1f))
+            addView(action("×"){
                 category=null;query.setText("");hideKeyboard();paintChips();filter()
-            }.apply{background=null})
+            }.apply{contentDescription=getString(R.string.placesactivity_reset);textSize=22f;background=null},dp(44),dp(48))
+        }
+        if(!onlySaved)root.addView(searchBox,-1,-2)
+        categories=LinearLayout(this)
+        if(!onlySaved)root.addView(HorizontalScrollView(this).apply{
+            isHorizontalScrollBarEnabled=false;setPadding(dp(12),0,dp(12),0);addView(categories)
         },-1,-2)
         empty=title("",16,grey).apply{gravity=Gravity.CENTER;setPadding(dp(20),dp(24),dp(20),dp(12))}
         root.addView(empty,-1,-2)
+        val addPlaces=action("＋  "+getString(R.string.add_places)){go(1)}.apply{
+            background=shape(pageColor,16).apply{setStroke(dp(1),teal,dp(5).toFloat(),dp(4).toFloat())}
+        }
         results=ListView(this).apply{
-            divider=null;dividerHeight=dp(10);setPadding(dp(12),0,dp(12),dp(16))
+            divider=android.graphics.drawable.ColorDrawable(pale);dividerHeight=dp(10);setPadding(dp(14),dp(10),dp(14),dp(16))
+            if(onlySaved)addFooterView(addPlaces,null,false)
             clipToPadding=false;adapter=this@PlacesActivity.adapter
-            setOnItemClickListener { _,_,i,_->showPlace(this@PlacesActivity.adapter.items[i]) }
+            setOnItemClickListener { _,_,i,_->this@PlacesActivity.adapter.items.getOrNull(i)?.let{showPlace(it)} }
         }
         root.addView(results,LinearLayout.LayoutParams(-1,0,1f))
+        val nav=navigation(if(onlySaved)2 else 1){go(it)}
+        root.addView(nav,-1,-2)
+        root.addOnLayoutChangeListener{_,_,t,_,b,_,_,_,_->
+            val small=b-t<dp(330)
+            nav.visibility=if(small&&query.hasFocus())View.GONE else View.VISIBLE
+            if(!onlySaved)top.visibility=if(small)View.GONE else View.VISIBLE
+        }
         setContentView(root)
         window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_HIDDEN or WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
-        category=prefs.getString("category",null)
+        if(!onlySaved)category=prefs.getString("category",null)
+        if(intent.getBooleanExtra("search",false)){
+            query.requestFocus()
+            query.postDelayed({getSystemService(android.view.inputmethod.InputMethodManager::class.java).showSoftInput(query,0)},280)
+        }
         query.addTextChangedListener(object:TextWatcher{
             override fun afterTextChanged(s:Editable?) { if(ready)filter() }
             override fun beforeTextChanged(s:CharSequence?,a:Int,b:Int,c:Int){}
@@ -136,12 +156,13 @@ class PlacesActivity:GeoActivity() {
         }
     }
     private fun filter(){
-        adapter.items=(if(onlySaved)all.filter{it.id in favorites} else all).matching(query.text.toString(),category)
+        val saved=favorites
+        adapter.items=if(onlySaved)all.filter{it.id in saved} else all.matching(query.text.toString(),category)
         adapter.notifyDataSetChanged()
         results.setSelection(0)
-        counter.text=getString(R.string.placesactivity_found_d_of_d,adapter.count,all.size)
+        counter.text=if(onlySaved)getString(R.string.saved_count,adapter.count) else getString(R.string.city)+" · "+getString(R.string.placesactivity_found_d_of_d,adapter.count,all.size)
         empty.visibility=if(adapter.count==0)View.VISIBLE else View.GONE
-        empty.text=if(onlySaved&&favorites.isEmpty())getString(R.string.favorite_empty) else if(all.isEmpty())getString(R.string.placesactivity_catalogue_unavailable_refresh_it_in_map)
+        empty.text=if(onlySaved&&favorites.isEmpty())getString(R.string.empty_saved) else if(all.isEmpty())getString(R.string.placesactivity_catalogue_unavailable_refresh_it_in_map)
             else getString(R.string.placesactivity_no_places_found_change_your_search_or_re)
     }
     private fun open(url:String){
@@ -173,23 +194,37 @@ class PlacesActivity:GeoActivity() {
             setImageResource(R.drawable.brand)
         }
         io.execute{
-            val bmp=images.get(p.id)?:runCatching{assets.open("images/"+p.id+".jpg").use{BitmapFactory.decodeStream(it)}}.getOrNull()
+            val bmp=runCatching{assets.open("images/"+p.id+".jpg").use{BitmapFactory.decodeStream(it)}}.getOrNull()
             if(bmp!=null)runOnUiThread{if(!isDestroyed)photo.setImageBitmap(bmp)}
         }
+        val dialog=android.app.Dialog(this,R.style.GeoTheme)
+        val content=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setBackgroundColor(pale)}
+        val scroll=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL}
+        val banner=FrameLayout(this).apply{
+            addView(photo,-1,-1)
+            addView(iconButton(R.drawable.g_back,R.string.main_back){dialog.dismiss()},FrameLayout.LayoutParams(dp(46),dp(46)).apply{setMargins(dp(16),dp(14),0,0)})
+            val heart=action(""){}
+            bindFavorite(heart,p)
+            addView(heart,FrameLayout.LayoutParams(dp(46),dp(46),Gravity.END).apply{setMargins(0,dp(14),dp(16),0)})
+        }
+        scroll.addView(banner,-1,dp(236))
         val body=LinearLayout(this).apply{
             orientation=LinearLayout.VERTICAL;setPadding(dp(20),dp(10),dp(20),dp(12))
-            addView(photo,-1,dp(155))
+            background=shape(pale,26,false)
+            addView(title(p.category,13,teal,true).apply{
+                background=bg(getColor(R.color.tint),18);setPadding(dp(12),dp(6),dp(12),dp(6))
+            },-2,-2)
+            addView(title(p.name,24,dark,true).apply{setPadding(0,dp(12),0,0)})
             addView(title(distance(p),15,dark,true).apply{setPadding(0,dp(12),0,dp(6))})
             addView(title(p.address,15,teal,true))
-            addView(action(getString(R.string.route_to)){
-                setResult(RESULT_OK,Intent().putExtra("place",p.id).putExtra("route",true));finish()
-            }.apply{background=bg(teal,14);setTextColor(getColor(R.color.on_accent))},-1,dp(48))
-            val favorite=action(""){}
-            bindFavorite(favorite,p)
-            addView(favorite,-1,-2)
-            reminderLabel=action(reminderText(p.id)){remind(p.id)}
+            addView(title(p.history,16,dark).apply{setLineSpacing(dp(3).toFloat(),1f);setPadding(0,dp(16),0,dp(16))})
+            reminderLabel=action(reminderText(p.id)){remind(p.id)}.apply{
+                background=shape();setCompoundDrawablesWithIntrinsicBounds(icon(R.drawable.g_bell),null,null,null)
+            }
             addView(reminderLabel,-1,-2)
-            addView(title(p.history,16,dark).apply{setPadding(0,dp(12),0,dp(12))})
+            addView(action(getString(R.string.placesactivity_show_on_map)){
+                setResult(RESULT_OK,Intent().putExtra("place",p.id));finish()
+            }.apply{background=null},-1,-2)
             addView(action(getString(R.string.placesactivity_information_source)){open(p.source)})
             if(p.credit.isNotEmpty()){
                 addView(title(getString(R.string.placesactivity_photo)+p.credit+" · "+p.license,13,grey))
@@ -202,16 +237,31 @@ class PlacesActivity:GeoActivity() {
                 addView(action(getString(R.string.placesactivity_terms_of_use)){open("https://creativecommons.org/$license/")})
             }
         }
-        AlertDialog.Builder(this).setTitle(p.name).setView(ScrollView(this).apply{addView(body)})
-            .setPositiveButton(getString(R.string.placesactivity_show_on_map)){_,_->
-                setResult(RESULT_OK,Intent().putExtra("place",p.id));finish()
-            }.setNegativeButton(getString(R.string.placesactivity_close),null).setOnDismissListener{
-                detail=null
-                if(!isDestroyed&&intent.hasExtra("place")&&intent.getStringExtra("place")!=null&&!isChangingConfigurations)finish()
-            }.show()
+        scroll.addView(body,LinearLayout.LayoutParams(-1,-2).apply{topMargin=-dp(20)})
+        content.addView(ScrollView(this).apply{addView(scroll)},LinearLayout.LayoutParams(-1,0,1f))
+        content.addView(action(getString(R.string.route_to)){
+            setResult(RESULT_OK,Intent().putExtra("place",p.id).putExtra("route",true));finish()
+        }.apply{background=bg(teal,16);setTextColor(getColor(R.color.on_accent));textSize=16f},
+            LinearLayout.LayoutParams(-1,dp(52)).apply{setMargins(dp(18),dp(10),dp(18),dp(14))})
+        dialog.setContentView(content)
+        dialog.setOnDismissListener{
+            detail=null
+            if(!isDestroyed&&intent.getStringExtra("place")!=null&&!isChangingConfigurations)finish()
+        }
+        dialog.show()
+        dialog.window?.let{it.setLayout(-1,-1);bars(it)}
+        detailDialog=dialog
     }
+    private var detailDialog:android.app.Dialog?=null
     private fun bindFavorite(view:TextView,p:Place){
-        view.text=getString(if(p.id in favorites)R.string.favorite_remove else R.string.favorite_add)
+        val liked=p.id in favorites
+        view.contentDescription=getString(if(liked)R.string.favorite_remove else R.string.favorite_add)
+        view.setPadding(0,0,0,0)
+        view.gravity=Gravity.CENTER
+        val heart=icon(if(liked)R.drawable.g_liked else R.drawable.g_heart)
+        view.setCompoundDrawablesWithIntrinsicBounds(null,heart,null,null)
+        view.setPadding(0,dp(11),0,0)
+        view.background=shape(sheetColor,24,false)
         view.setOnClickListener{
             toggleFavorite(p.id)
             bindFavorite(view,p)
@@ -279,17 +329,17 @@ class PlacesActivity:GeoActivity() {
         val name=title("",17,dark,true)
         val summary=title("",14,grey)
         val root=LinearLayout(this@PlacesActivity).apply{
-            orientation=LinearLayout.VERTICAL;background=bg(getColor(R.color.surface),16)
-            clipToOutline=true
-            addView(image,-1,dp(145))
+            background=shape();gravity=Gravity.CENTER_VERTICAL;setPadding(dp(10),dp(10),dp(6),dp(10))
+            image.background=bg(pale,13);image.clipToOutline=true
+            addView(image,dp(76),dp(80))
             addView(LinearLayout(this@PlacesActivity).apply{
-                gravity=Gravity.CENTER_VERTICAL;setPadding(dp(14),0,dp(6),0)
-                addView(type,LinearLayout.LayoutParams(0,-2,1f));addView(favorite)
-            },-1,-2)
-            for(v in listOf(name,summary)){
-                v.setPadding(dp(14),dp(if(v==type)11 else 5),dp(14),dp(if(v==summary)15 else 0))
-                addView(v,-1,-2)
-            }
+                orientation=LinearLayout.VERTICAL;setPadding(dp(12),0,0,0)
+                name.textSize=16f;name.setSingleLine(false)
+                type.setPadding(0,dp(5),0,dp(4))
+                summary.maxLines=1;summary.ellipsize=TextUtils.TruncateAt.END;summary.textSize=12f
+                addView(name);addView(type);addView(summary)
+            },LinearLayout.LayoutParams(0,-2,1f))
+            addView(favorite,LinearLayout.LayoutParams(dp(44),dp(44)).apply{gravity=Gravity.TOP})
         }
     }
     private inner class Cards:BaseAdapter(){
@@ -301,7 +351,7 @@ class PlacesActivity:GeoActivity() {
             val h=old?.tag as? Holder ?: Holder().also{it.root.tag=it}
             val p=items[i]
             bindFavorite(h.favorite,p)
-            h.type.text=p.category;h.name.text=p.name;h.summary.text=p.summary
+            h.type.text=p.category;h.name.text=p.name;h.summary.text=p.address.removePrefix("Красноярск, ").removeSuffix(", Krasnoyarsk")
             h.image.contentDescription=p.name;h.image.tag=p.id
             val cached=images.get(p.id)
             if(cached!=null)h.image.setImageBitmap(cached)
@@ -309,7 +359,7 @@ class PlacesActivity:GeoActivity() {
                 h.image.setImageResource(R.drawable.brand)
                 if(p.photo.isNotBlank()&&p.id.matches(Regex("[a-z0-9-]+")))io.execute{
                     val bmp=images.get(p.id)?:runCatching {
-                        assets.open("images/"+p.id+".jpg").use{BitmapFactory.decodeStream(it)}
+                        assets.open("images/"+p.id+".jpg").use{BitmapFactory.decodeStream(it,null,BitmapFactory.Options().apply{inSampleSize=2})}
                     }.getOrNull()
                     if(bmp!=null){
                         images.put(p.id,bmp)
@@ -326,6 +376,7 @@ class PlacesActivity:GeoActivity() {
         super.onPause()
     }
     override fun onDestroy(){
+        detailDialog?.setOnDismissListener(null);detailDialog?.dismiss()
         io.execute{catalog.close()};io.shutdown()
         super.onDestroy()
     }

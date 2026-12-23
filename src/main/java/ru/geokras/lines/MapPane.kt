@@ -13,7 +13,13 @@ val nodes=listOf(Pt(0.0,0.0),Pt(100.0,0.0),Pt(100.0,120.0),Pt(-100.0,0.0),Pt(-10
 val links=listOf(0 to 1,1 to 2,2 to 5,0 to 3,3 to 4,4 to 5)
 class MapPane(ctx:Context,val changed:()->Unit):View(ctx) {
     val points=mutableListOf<Pt>()
+    private val trace=Path()
+    private var traceCenter:Pt?=null
+    private var traceScale=0.0
+    private var traceW=0
+    private var traceH=0
     var line=listOf<Pt>()
+        set(value){field=value;traceCenter=null}
     var manualMove:()->Unit={}
     var attractions=listOf<Place>()
         set(value){field=value;invalidate()}
@@ -22,33 +28,36 @@ class MapPane(ctx:Context,val changed:()->Unit):View(ctx) {
     var selected:String?=null
     fun focusPlace(p:Place){
         manualMove()
-        selected=p.id
+        selected=p.id;focused=p
         center=Pt(p.lat,p.lon)
         zoom=17.0
         invalidate()
     }
-    private fun marker(p:Place)=screen(Pt(p.lat,p.lon)).apply{y-=14*dp}
-    private fun nearby(a:Float,b:Float)=attractions.hits(a,b,dp){p->
-        val q=marker(p)
-        q.x to q.y
+    private val night=resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK==android.content.res.Configuration.UI_MODE_NIGHT_YES
+    private val tileInk=Paint(Paint.FILTER_BITMAP_FLAG).apply{
+        if(night)colorFilter=ColorMatrixColorFilter(floatArrayOf(
+            -.50f,-.10f,0f,0f,175f,
+            -.08f,-.51f,-.06f,0f,203f,
+            -.04f,-.14f,-.51f,0f,225f,
+            0f,0f,0f,1f,0f))
+    }
+    private var focused:Place?=null
+    private fun marker()=focused?.takeIf{it.id==selected && points.isEmpty()}
+    private fun nearby(a:Float,b:Float):List<Place>{
+        val p=marker()?:return emptyList()
+        val q=screen(Pt(p.lat,p.lon))
+        return if(hypot(q.x-a,q.y-b)<18*dp)listOf(p) else emptyList()
     }
     private fun landmarks(c:Canvas){
-        for(place in attractions.sortedBy{it.id==selected}){
-            val q=marker(place)
-            val r=if(place.id==selected)15*dp else 11*dp
-            ink.color=Color.WHITE
-            c.drawCircle(q.x,q.y,r+2*dp,ink)
-            ink.color=context.getColor(R.color.pin)
-            c.drawCircle(q.x,q.y,r,ink)
-            val tip=Path().apply{
-                moveTo(q.x-6*dp,q.y+7*dp);lineTo(q.x,q.y+14*dp)
-                lineTo(q.x+6*dp,q.y+7*dp);close()
-            }
-            c.drawPath(tip,ink)
-            ink.color=Color.WHITE;ink.textAlign=Paint.Align.CENTER;ink.textSize=14*dp
-            c.drawText("★",q.x,q.y+5*dp,ink)
-            if(place.id==selected)label(c,place.name,q.x,q.y-21*dp)
-        }
+        val p=marker()?:return
+        val q=screen(Pt(p.lat,p.lon))
+        ink.style=Paint.Style.FILL
+        ink.color=context.getColor(R.color.surface)
+        c.drawCircle(q.x,q.y,10*dp,ink)
+        ink.color=context.getColor(R.color.accent)
+        c.drawCircle(q.x,q.y,8*dp,ink)
+        ink.color=context.getColor(R.color.on_accent)
+        c.drawCircle(q.x,q.y,3*dp,ink)
     }
     private var fix:Position?=null
     fun position(p:Position?,recenter:Boolean){
@@ -99,26 +108,28 @@ class MapPane(ctx:Context,val changed:()->Unit):View(ctx) {
     }
     fun fit(){
         if(points.isEmpty()||scheme)return
-        val a=points.minOf{ x(it) };val b=points.maxOf{ x(it) }
-        val c=points.minOf{ y(it) };val d=points.maxOf{ y(it) }
+        val bounds=if(line.isEmpty())points else line+points
+        val a=bounds.minOf{ x(it) };val b=bounds.maxOf{ x(it) }
+        val c=bounds.minOf{ y(it) };val d=bounds.maxOf{ y(it) }
         center=geo((a+b)/2,(c+d)/2)
-        zoom=log2(min((width/dp-70)/(b-a+1e-10),(height/dp-70)/(d-c+1e-10)).coerceAtLeast(1.0)/256).coerceIn(3.0,17.0)
+        zoom=log2(min((width/dp-90)/(b-a+1e-10),(height/dp-min(165f,height/dp*.54f))/(d-c+1e-10)).coerceAtLeast(1.0)/256).coerceIn(3.0,17.0)
+        center=geo(x(center),y(center)-min(20*dp,height*.09f)/world)
         invalidate()
     }
     private fun load(key:String){
-        if(pending.size>=8||key in pending||(failed[key]?:0L)>System.currentTimeMillis())return
+        if(io.isShutdown||pending.size>=8||key in pending||(failed[key]?:0L)>System.currentTimeMillis())return
         pending.add(key)
         io.execute {
             val img=runCatching {
                 val c=URL("https://tile.openstreetmap.org/$key.png").openConnection()
-                c.setRequestProperty("User-Agent","GeoKras/1.9.0 (+https://github.com/Nihval/GeoKras)")
+                c.setRequestProperty("User-Agent","GeoKras/1.9.1 (+https://github.com/Nihval/GeoKras)")
                 c.connectTimeout=6000;c.readTimeout=9000
                 c.getInputStream().use { BitmapFactory.decodeStream(it) }
             }.getOrNull()
             post {
                 pending.remove(key)
                 if(img!=null){tiles.put(key,img);failed.remove(key)}
-                else {failed[key]=System.currentTimeMillis()+15000;postInvalidateDelayed(15100)}
+                else {if(failed.size>120)failed.clear();failed[key]=System.currentTimeMillis()+15000;postInvalidateDelayed(15100)}
                 invalidate()
             }
         }
@@ -136,16 +147,16 @@ class MapPane(ctx:Context,val changed:()->Unit):View(ctx) {
                 val img=tiles.get(key)
                 if(img==null){if(key in failed)offline=true;load(key);continue}
                 val a=(i*size-left).toFloat();val b=(j*size-top).toFloat()
-                c.drawBitmap(img,null,RectF(a,b,a+size.toFloat()+.6f,b+size.toFloat()+.6f),ink)
+                c.drawBitmap(img,null,RectF(a,b,a+size.toFloat()+.6f,b+size.toFloat()+.6f),tileInk)
             }
-        if(offline)label(c,context.getString(R.string.mappane_map_unavailable_retrying),width/2f,25*dp)
+        if(offline)label(c,context.getString(R.string.mappane_map_unavailable_retrying),width/2f,94*dp)
     }
     private fun label(c:Canvas,s:String,x:Float,y:Float){
         ink.textAlign=Paint.Align.CENTER;ink.textSize=12*dp;ink.style=Paint.Style.FILL
-        ink.color=Color.WHITE
+        ink.color=context.getColor(R.color.surface)
         val w=ink.measureText(s)/2+5*dp
         c.drawRect(x-w,y-14*dp,x+w,y+4*dp,ink)
-        ink.color=0xff122630.toInt();c.drawText(s,x,y,ink)
+        ink.color=context.getColor(R.color.ink);c.drawText(s,x,y,ink)
     }
     override fun onDraw(c:Canvas){
         c.drawColor(context.getColor(R.color.page))
@@ -158,21 +169,25 @@ class MapPane(ctx:Context,val changed:()->Unit):View(ctx) {
             if(b==4&&a==1)ink.pathEffect=DashPathEffect(floatArrayOf(8*dp,8*dp),0f)
             c.drawLine(p.x,p.y,q.x,q.y,ink);ink.pathEffect=null
         }
-        val path=Path()
-        line.forEachIndexed { i,p->val pos=screen(p);if(i==0)path.moveTo(pos.x,pos.y) else path.lineTo(pos.x,pos.y) }
+        val path=trace
+        if(traceCenter!=center||traceScale!=zoom||traceW!=width||traceH!=height){
+            traceCenter=center;traceScale=zoom;traceW=width;traceH=height
+            path.rewind()
+            line.forEachIndexed { i,p->val pos=screen(p);if(i==0)path.moveTo(pos.x,pos.y) else path.lineTo(pos.x,pos.y) }
+        }
         ink.style=Paint.Style.STROKE
-        ink.strokeWidth=8*dp;ink.color=Color.WHITE;c.drawPath(path,ink)
-        ink.strokeWidth=5*dp;ink.color=context.getColor(R.color.pin);c.drawPath(path,ink)
+        ink.strokeWidth=8*dp;ink.color=context.getColor(R.color.surface);c.drawPath(path,ink)
+        ink.strokeWidth=5*dp;ink.color=context.getColor(R.color.accent);c.drawPath(path,ink)
         ink.style=Paint.Style.FILL
         if(!scheme)landmarks(c)
         if(!scheme)fix?.let {drawFix(c,it)}
         (if(scheme)nodes else points).forEachIndexed { i,p->
             val pos=screen(p)
-            ink.color=Color.WHITE;c.drawCircle(pos.x,pos.y,18*dp,ink)
+            ink.color=Color.WHITE;c.drawCircle(pos.x,pos.y,12*dp,ink)
             ink.color=if(scheme&&p !in points)0xff647d80.toInt() else 0xff122630.toInt()
-            c.drawCircle(pos.x,pos.y,16*dp,ink)
-            ink.color=Color.WHITE;ink.textSize=14*dp;ink.textAlign=Paint.Align.CENTER
-            c.drawText(if(scheme)('A'+i).toString() else (i+1).toString(),pos.x,pos.y+5*dp,ink)
+            c.drawCircle(pos.x,pos.y,10*dp,ink)
+            ink.color=Color.WHITE;ink.textSize=11*dp;ink.textAlign=Paint.Align.CENTER
+            c.drawText(if(scheme)('A'+i).toString() else (i+1).toString(),pos.x,pos.y+4*dp,ink)
         }
         if(!scheme)fix?.let { p ->
             val q=screen(Pt(p.lat,p.lon))

@@ -142,4 +142,27 @@
     <string name="archive">Архив</string>
     <string name="archive_hint">Сохранённый маршрут из предыдущей версии</string>
     <string name="no_visits">Нет запланированных посещений</string>
+    <string name="nav_map">Карта</string>
+    <string name="nav_places">Места</string>
+    <string name="find_places">Поиск мест</string>
+    <string name="city">Красноярск</string>
+    <string name="welcome">Открывай город по-новому</string>
+    <string name="local_entry">Войти в локальный профиль</string>
+    <string name="guest_entry">Продолжить как гость</string>
+    <string name="sign_out">Выйти</string>
+    <string name="rename">Изменить имя</string>
+    <string name="add_places">Добавить места из каталога</string>
+    <string name="saved_count">Сохранено мест · %1$d</string>
+    <string name="open_place">Открыть место</string>
+    <string name="retry">Повторить</string>
+    <string name="route_options">Параметры маршрута</string>
+    <string name="map_help">Отметьте старт на карте</string>
+    <string name="profile_help">Карта, маршруты и избранное доступны без входа.</string>
+    <string name="profile_local">На этом устройстве</string>
+    <string name="profile_intro">Укажите имя для профиля на этом телефоне. Данные не отправляются на сервер.</string>
+    <string name="empty_saved">Здесь появятся любимые места</string>
+    <string name="theme_auto">Системная тема</string>
+    <string name="visit_short">Напоминания</string>
+    <string name="route_failed">Измените старт или параметры ходьбы</string>
+    <string name="approach_gap">До места ещё ≈%1$d м по прямой. Последний участок не проверен.</string>
 </resources>

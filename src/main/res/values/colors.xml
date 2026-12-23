@@ -5,13 +5,15 @@
     <color name="ink">#122630</color>
     <color name="on_accent">#FFFFFF</color>
     <color name="muted">#486372</color>
-    <color name="header">#122630</color>
+    <color name="header">#FFFFFF</color>
     <color name="pin">#1C617C</color>
+    <color name="border">#D6E6EB</color>
+    <color name="tint">#E4F1F6</color>
     <style name="GeoTheme" parent="@android:style/Theme.Material.Light.NoActionBar">
         <item name="android:colorAccent">@color/accent</item>
         <item name="android:colorBackground">@color/page</item>
         <item name="android:windowBackground">@color/page</item>
         <item name="android:textColorPrimary">@color/ink</item>
-        <item name="android:navigationBarColor">@color/header</item>
+        <item name="android:navigationBarColor">@color/surface</item>
     </style>
 </resources>
