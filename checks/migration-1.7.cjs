@@ -1,0 +1,25 @@
+const fs = require('node:fs')
+const { DatabaseSync } = require('node:sqlite')
+const { execFileSync } = require('node:child_process')
+const assert = require('node:assert/strict')
+const old = path => execFileSync('git',['show','v1.7.0:'+path],{encoding:'utf8'})
+const db = new DatabaseSync(':memory:')
+db.exec('PRAGMA foreign_keys=ON')
+for(const n of ['001','002']) db.exec(old('src/main/assets/db/'+n+'.sql'))
+const insert = (table,row) => {
+  const keys = db.prepare('PRAGMA table_info('+table+')').all().map(t=>t.name)
+  db.prepare('INSERT INTO '+table+' VALUES ('+keys.map(()=>'?').join(',')+')').run(...keys.map(k=>row[k]))
+}
+const before = JSON.parse(old('docs/api/v1/places.json'))
+for(const c of before.categories) insert('categories',c)
+for(const p of before.places){
+  insert('places',p)
+  for(const image of p.photos) insert('photos',image)
+}
+db.exec(fs.readFileSync('src/main/assets/db/003.sql','utf8'))
+const now = JSON.parse(fs.readFileSync('docs/api/v1/places.json','utf8'))
+assert.deepEqual(before.places.map(p=>p.id).sort(),now.places.map(p=>p.id).sort())
+for(const p of now.places) insert('english',{...p,place_id:p.id})
+assert.equal(db.prepare('select count(*) n from places p join english e on e.place_id=p.id join photos f on f.place_id=p.id').get().n,20)
+assert.deepEqual(db.prepare('pragma foreign_key_check').all(),[])
+console.log('PASS 1.7.0 -> 2.0.0, 20 stable IDs, 20 translations and photos, FK check')
