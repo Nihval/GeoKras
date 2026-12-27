@@ -17,6 +17,14 @@ import kotlin.math.*
 class Main:GeoActivity(){
     private lateinit var home:LinearLayout
     private lateinit var panel:LinearLayout
+    private lateinit var launchWalk:Button
+    private lateinit var walkingBox:LinearLayout
+    private lateinit var remaining:TextView
+    private lateinit var direction:TextView
+    private lateinit var walkProgress:ProgressBar
+    private var walking:Walk?=null
+    private var times=doubleArrayOf()
+    private var lastGap=0
     private lateinit var preview:LinearLayout
     private var adjustSide:()->Unit={}
     private var profileOpen=false
@@ -124,7 +132,7 @@ class Main:GeoActivity(){
             setOnClickListener{browse(null,false,true)}
         },LinearLayout.LayoutParams(0,dp(48),1f))
         frame.addView(tools,FrameLayout.LayoutParams(-1,-2,Gravity.TOP).apply{setMargins(dp(15),dp(12),dp(15),0)})
-        val locate=iconButton(R.drawable.g_gps,R.string.main_my_location){awaitingGps=target!=null;geoControl.locate()}
+        val locate=iconButton(R.drawable.g_gps,R.string.main_my_location){map.follow=map.guiding;awaitingGps=target!=null;geoControl.locate()}
         val badge=text("",12).apply{setBackgroundColor(getColor(R.color.surface));visibility=View.GONE}
         val chip=col().apply{
             gravity=Gravity.END
@@ -135,11 +143,13 @@ class Main:GeoActivity(){
             setMargins(dp(10),0,dp(10),dp(24))
         })
         geoControl=LocationControl(this,map,badge)
+        geoControl.onSignalLost={waitingForFix()}
         geoControl.onFix={p->
+            guide(p)
             if(awaitingGps && target!=null){geoControl.manual();startWalk(Pt(p.lat,p.lon))}
         }
         locationChip=chip
-        map.manualMove={geoControl.manual()}
+        map.manualMove={map.follow=false;geoControl.manual()}
         val stage=LinearLayout(this)
         root.addView(stage,LinearLayout.LayoutParams(-1,0,1f))
         val side=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL}
@@ -157,10 +167,10 @@ class Main:GeoActivity(){
             if(wide!=(stage.orientation==LinearLayout.HORIZONTAL))layoutStage(wide)
         }
         frame.addOnLayoutChangeListener{_,l,t,r,b,ol,ot,oright,ob->
-            if(map.points.size>=2&&(r-l!=oright-ol||b-t!=ob-ot))map.fit()
+            if(!map.guiding&&map.points.size>=2&&(r-l!=oright-ol||b-t!=ob-ot))map.fit()
         }
         fun updateSide(){
-            sideScroll.visibility=if(panel.visibility==View.VISIBLE||preview.visibility==View.VISIBLE)View.VISIBLE else View.GONE
+            sideScroll.visibility=if(map.guiding||panel.visibility==View.VISIBLE||preview.visibility==View.VISIBLE)View.VISIBLE else View.GONE
         }
         preview=col().apply{visibility=View.GONE;setPadding(dp(14),dp(8),dp(14),dp(10))}
         side.addView(preview,-1,-2)
@@ -178,13 +188,28 @@ class Main:GeoActivity(){
         criterion=button(""){routeOptions()}
         criterion.maxLines=1;criterion.setAutoSizeTextTypeUniformWithConfiguration(9,14,1,1)
         save=button(getString(R.string.main_save)){store()}
-        style(save,true)
+        style(save,false)
         panel.addView(row().apply{
             cell(criterion,1.75f)
             cell(button(getString(R.string.main_reset)){select(0)})
             cell(save,1.2f)
         })
+        launchWalk=button(getString(R.string.go_walk)){beginGuidance()}.apply{visibility=View.GONE}
+        style(launchWalk,true)
+        panel.addView(launchWalk,LinearLayout.LayoutParams(-1,dp(48)).apply{setMargins(dp(5),dp(6),dp(5),0)})
         side.addView(panel)
+        walkingBox=col().apply{
+            setPadding(dp(16),dp(10),dp(16),dp(12))
+            visibility=View.GONE
+        }
+        direction=text("",18).apply{setTypeface(android.graphics.Typeface.DEFAULT_BOLD)}
+        remaining=text("",14).apply{setTextColor(softColor)}
+        walkProgress=ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal).apply{max=1000}
+        walkingBox.addView(direction,-1,-2)
+        walkingBox.addView(remaining,-1,-2)
+        walkingBox.addView(walkProgress,-1,dp(18))
+        walkingBox.addView(button(getString(R.string.end_walk)){endGuidance();map.fit()},-1,dp(48))
+        side.addView(walkingBox,-1,-2)
         sideScroll.visibility=View.GONE
         adjustSide={updateSide()}
         nav=navigation{navigate(it)}
@@ -247,6 +272,7 @@ class Main:GeoActivity(){
     private var places:PlacesPane?=null
     internal fun fromProfile()=profileOpen
     private fun browse(id:String?,savedOnly:Boolean=false,search:Boolean=false,state:Bundle?=null){
+        if(savedOnly&&accountId==null){requireAccount();return}
         places?.close()
         geoControl.visible(false)
         highlight(nav,if(savedOnly)2 else 1)
@@ -310,7 +336,13 @@ class Main:GeoActivity(){
         map.post{map.fit()}
     }
     private var profileScreen:View?=null
+    private fun requireAccount(){
+        AlertDialog.Builder(this).setTitle(R.string.favorites).setMessage(R.string.locked_saved)
+            .setPositiveButton(R.string.auth_open){_,_->navigate(3);authForm()}
+            .setNegativeButton(R.string.main_cancel,null).show()
+    }
     private fun navigate(index:Int){
+        if(index==2 && accountId==null){requireAccount();return}
         places?.close()
         places=null
         currentFocus?.let{getSystemService(android.view.inputmethod.InputMethodManager::class.java).hideSoftInputFromWindow(it.windowToken,0)}
@@ -330,6 +362,7 @@ class Main:GeoActivity(){
         when{
             places!=null||profileOpen->navigate(0)
             preview.visibility==View.VISIBLE->{map.selected=null;refresh()}
+            map.guiding->{endGuidance();map.fit()}
             target!=null->select(0)
             else->super.onBackPressed()
         }
@@ -338,6 +371,68 @@ class Main:GeoActivity(){
         places?.let{outState.putBundle("places",it.save())}
         outState.putBoolean("profile",profileOpen)
         super.onSaveInstanceState(outState)
+    }
+    private fun authForm(create:Boolean=false){
+        val form=col().apply{setPadding(dp(20),dp(12),dp(20),dp(8))}
+        fun field(label:Int,secret:Boolean):EditText{
+            val input=EditText(this).apply{
+                hint=getString(label);setSingleLine()
+                setTextColor(inkColor);setHintTextColor(softColor)
+                inputType=android.text.InputType.TYPE_CLASS_TEXT or
+                    if(secret)android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD else android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+                filters=arrayOf(android.text.InputFilter.LengthFilter(if(secret)128 else 48))
+            }
+            form.addView(input,-1,-2)
+            return input
+        }
+        form.addView(text(getString(R.string.profile_intro),14))
+        val login=field(R.string.login_name,false)
+        if(create)login.setText(profile.getString("name",""))
+        val secret=field(R.string.auth_password,true)
+        val repeat=if(create)field(R.string.confirm_password,true) else null
+        val migrate=CheckBox(this).apply{setTextColor(inkColor);setText(R.string.take_saved)}
+        if(create&&!profile.getStringSet("favorites",emptySet()).isNullOrEmpty())form.addView(migrate)
+        val change=if(create)R.string.local_entry else R.string.register_here
+        val action=if(create)R.string.register_here else R.string.local_entry
+        val dialog=AlertDialog.Builder(this).setTitle(action)
+            .setView(ScrollView(this).apply{addView(form)})
+            .setNeutralButton(change){_,_->authForm(!create)}
+            .setPositiveButton(action,null).setNegativeButton(R.string.main_cancel,null).show()
+        dialog.window?.setBackgroundDrawable(shape(pageColor,22,false))
+        val submit=dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+        submit.setOnClickListener{
+            val name=login.text.toString().trim()
+            if(name.isBlank()){login.error=getString(R.string.login_name);return@setOnClickListener}
+            if(secret.length()<8){secret.error=getString(R.string.min_password);return@setOnClickListener}
+            if(repeat!=null && !android.text.TextUtils.equals(secret.text,repeat.text)){
+                repeat.error=getString(R.string.mismatch);return@setOnClickListener
+            }
+            val transfer=migrate.isChecked
+            val password=CharArray(secret.length()){secret.text[it]}
+            submit.isEnabled=false
+            dialog.setCancelable(false)
+            dialog.getButton(AlertDialog.BUTTON_NEUTRAL).isEnabled=false
+            dialog.getButton(AlertDialog.BUTTON_NEGATIVE).isEnabled=false
+            pool.execute{
+                val auth=runCatching{Accounts.verify(this,name,password,create,transfer)}
+                password.fill('\u0000')
+                runOnUiThread{
+                    if(isDestroyed||isFinishing||!dialog.isShowing)return@runOnUiThread
+                    val key=auth.getOrNull()
+                    if(key!=null){
+                        profile.edit().putString("active.account",key).putBoolean("entered",true).remove("name").apply()
+                        dialog.dismiss()
+                        navigate(3)
+                    }else{
+                        dialog.setCancelable(true)
+                        submit.isEnabled=true
+                        dialog.getButton(AlertDialog.BUTTON_NEUTRAL).isEnabled=true
+                        dialog.getButton(AlertDialog.BUTTON_NEGATIVE).isEnabled=true
+                        secret.error=getString(if(auth.isFailure)R.string.auth_failure else if(create)R.string.name_taken else R.string.bad_login)
+                    }
+                }
+            }
+        }
     }
     private fun account(){
         val container=home.parent as ViewGroup
@@ -362,28 +457,19 @@ class Main:GeoActivity(){
             setTextColor(inkColor);setHintTextColor(softColor);background=shape()
             setPadding(dp(16),dp(14),dp(16),dp(14));filters=arrayOf(android.text.InputFilter.LengthFilter(48))
         }
-        val name=profile.getString("name","").orEmpty()
-        if(!profile.getBoolean("entered",name.isNotBlank())){
+        val key=accountId
+        val name=key?.let{profile.getString("display.$it",it)}.orEmpty()
+        if(key==null && !profile.getBoolean("entered",false)){
             body.gravity=Gravity.CENTER
-            body.addView(ImageView(this).apply{
-                background=shape(accent,22,false);setImageDrawable(icon(R.drawable.g_pin,getColor(R.color.on_accent)))
-                setPadding(dp(16),dp(16),dp(16),dp(16));scaleType=ImageView.ScaleType.FIT_CENTER
-            },dp(68),dp(68))
             block(heading("GeoKras").apply{gravity=Gravity.CENTER})
-            block(text(getString(R.string.welcome),15).apply{gravity=Gravity.CENTER;setTextColor(softColor)},0)
-            val field=entry(name)
-            block(field,34)
-            block(text(getString(R.string.profile_intro),13).apply{setTextColor(softColor)},5)
-            fun enter(value:String){
-                profile.edit().putString("name",value).putBoolean("entered",true).apply()
+            block(text(getString(R.string.profile_intro),15).apply{gravity=Gravity.CENTER;setTextColor(softColor)})
+            block(button(getString(R.string.local_entry)){authForm()}.also{style(it,true)},24)
+            block(button(getString(R.string.register_here)){authForm(true)}.apply{background=shape()})
+            block(button(getString(R.string.guest_entry)){
+                profile.edit().putBoolean("entered",true).apply()
                 account()
-            }
-            block(button(getString(R.string.local_entry)){
-                val value=field.text.toString().trim()
-                if(value.isEmpty())field.error=getString(R.string.display_name) else enter(value)
-            }.also{style(it,true)},20)
-            block(button(getString(R.string.guest_entry)){enter("")}.apply{background=shape();setTextColor(accent)})
-            block(text(getString(R.string.profile_help),13).apply{gravity=Gravity.CENTER;setTextColor(softColor)},30)
+            }.apply{background=shape();setTextColor(accent)})
+            block(text(getString(R.string.profile_help),13).apply{gravity=Gravity.CENTER;setTextColor(softColor)},24)
             return
         }
         block(heading(getString(R.string.profile)),0)
@@ -399,14 +485,16 @@ class Main:GeoActivity(){
                 addView(text(getString(R.string.profile_local),13).apply{setTextColor(softColor)})
             })
             addView(text("›",24))
-            contentDescription=getString(R.string.rename)
+            contentDescription=getString(if(key==null)R.string.auth_open else R.string.rename)
             setOnClickListener{
+                if(key==null){authForm();return@setOnClickListener}
                 val field=entry(name)
                 AlertDialog.Builder(this@Main).setTitle(R.string.rename).setView(field)
-                    .setPositiveButton(R.string.main_save){_,_->profile.edit().putString("name",field.text.toString().trim()).apply();account()}
+                    .setPositiveButton(R.string.main_save){_,_->profile.edit().putString("display.$key",field.text.toString().trim().ifEmpty{key}).apply();account()}
                     .setNegativeButton(R.string.main_cancel,null).show()
             }
         },20)
+        if(key==null)block(button(getString(R.string.auth_open)){authForm()}.also{style(it,true)})
         val menu=col().apply{background=shape();setPadding(dp(14),0,dp(14),0)}
         block(menu,20)
         fun option(image:Int,label:Int,value:String="",toggle:Boolean?=null,run:()->Unit){
@@ -445,7 +533,7 @@ class Main:GeoActivity(){
             block(button(title+" · "+date.format(java.util.Date(visits.time(id)))){browse(id)})
         }
         block(button(getString(R.string.sign_out)){
-            profile.edit().remove("name").putBoolean("entered",false).apply()
+            profile.edit().remove("active.account").putBoolean("entered",false).apply()
             navigate(0)
         }.apply{background=shape();setTextColor(accent)},22)
         block(text("GeoKras · "+BuildConfig.VERSION_NAME,13).apply{gravity=Gravity.CENTER;setTextColor(softColor)})
@@ -495,7 +583,70 @@ class Main:GeoActivity(){
                 .setNeutralButton(getString(R.string.main_back)){_,_->history()}.show()
         }.show()
     }
+    private fun beginGuidance(){
+        if(map.line.size<2||map.line.size!=times.size)return
+        walking=Walk(map.line,times)
+        map.guiding=true
+        map.follow=true
+        map.keepScreenOn=true
+        panel.visibility=View.GONE
+        walkingBox.visibility=View.VISIBLE
+        walkProgress.progress=0
+        adjustSide()
+        waitingForFix()
+        geoControl.locate()
+    }
+    private fun endGuidance(){
+        if(!map.guiding)return
+        walking=null
+        map.guiding=false
+        map.follow=false
+        map.passed=0
+        map.keepScreenOn=false
+        walkingBox.visibility=View.GONE
+        panel.visibility=View.VISIBLE
+        adjustSide()
+    }
+    private fun waitingForFix(){
+        if(!map.guiding||walking?.arrived==true)return
+        direction.text=getString(R.string.wait_gps)
+        remaining.text=getString(R.string.walk_gps_hint)
+    }
+    private fun guide(p:Position){
+        val walk=walking?:return
+        if(walk.arrived)return
+        if(p.accuracy>35f||android.os.SystemClock.elapsedRealtime()-p.measuredAt>15000){
+            waitingForFix()
+            return
+        }
+        val step=walk.update(p)
+        if(step.deviation>0){
+            direction.text=getString(R.string.off_walk,step.deviation.roundToInt())
+            remaining.text=getString(R.string.return_walk)
+            return
+        }
+        map.passed=step.index
+        walkProgress.progress=if(walk.arrived)1000 else (1000*(1-step.time/times.last())).roundToInt()
+        if(walk.arrived){
+            map.keepScreenOn=false
+            map.follow=false
+            direction.text=getString(R.string.walk_done)
+            remaining.text=if(lastGap>0)getString(R.string.approach_gap,lastGap) else destination
+            return
+        }
+        val cue=when(step.turn){
+            -1->R.string.turn_left
+            1->R.string.turn_right
+            2->R.string.turn_back
+            else->R.string.walk_straight
+        }
+        direction.text=getString(cue,step.until.roundToInt())
+        remaining.text=getString(R.string.walk_left,step.remaining.roundToInt(),ceil(step.time*.06/speed).toInt())+
+            if(lastGap>0)" · "+getString(R.string.approach_gap,lastGap) else ""
+    }
     private fun refresh(){
+        endGuidance()
+        launchWalk.visibility=View.GONE
         routeJob?.cancel(true)
         preview.visibility=View.GONE
         panel.visibility=if(map.points.isEmpty()&&target==null)View.GONE else View.VISIBLE
@@ -525,11 +676,11 @@ class Main:GeoActivity(){
             finishRoute(p,d,d);return
         }
         if(tab==2){demo(p);return}
-        val a=points();val m=mode;val s=stairs;val f=surface
+        val a=points();val m=mode;val s=stairs;val f=surface;val weights=loadWeights(m)
         result.text=getString(R.string.main_finding_a_route)
         val isPlace=destinationId.isNotBlank()
         routeJob=pool.submit{
-            val answer=runCatching{router.route(a,m,s,f,isPlace).let{r->
+            val answer=runCatching{router.route(a,m,s,f,isPlace,weights).let{r->
                 val path=r.getJSONArray("path")
                 val pts=List(path.length()){i->val t=path.getJSONArray(i);Pt(t.getDouble(0),t.getDouble(1))}
                 r to pts
@@ -537,6 +688,10 @@ class Main:GeoActivity(){
             runOnUiThread{
                 if(id!=ticket||isDestroyed)return@runOnUiThread
                 answer.onSuccess{(r,pts)->
+                    val elapsed=r.getJSONArray("times")
+                    times=DoubleArray(elapsed.length()){elapsed.getDouble(it)}
+                    lastGap=r.getDouble("gap").roundToInt()
+                    launchWalk.visibility=View.VISIBLE
                     finishRoute(pts,r.getDouble("d"),r.getDouble("time"))
                     val title=map.attractions.firstOrNull{it.id==destinationId}?.name?:destination
                     if(isPlace||resources.configuration.orientation==android.content.res.Configuration.ORIENTATION_LANDSCAPE)map.fit()
@@ -588,7 +743,47 @@ class Main:GeoActivity(){
     }
     private fun toast(msg:String)=Toast.makeText(this,msg,Toast.LENGTH_LONG).show()
     private fun open(url:String){runCatching{startActivity(Intent(Intent.ACTION_VIEW,Uri.parse(url)))}.onFailure{toast(getString(R.string.main_no_browser_found))}}
+    private fun loadWeights(i:Int):DoubleArray {
+        val values=Router.defaults(i)
+        for(j in values.indices){
+            values[j]=prefs.getInt("weight.$i.$j",(10*values[j]).roundToInt()).coerceIn(10,50)/10.0
+        }
+        return values
+    }
+    private fun editWeights(i:Int,values:DoubleArray){
+        val box=col().apply{setPadding(dp(16),dp(10),dp(16),dp(8))}
+        box.addView(text(getString(R.string.weights_hint),13).apply{setTextColor(softColor)})
+        val bars=Array(4){j->
+            val name=if(j==0)getString(R.string.other_road) else surfaces[j]
+            val caption=text("",15)
+            fun show(n:Int){caption.text=name+"   × "+String.format(resources.configuration.locales[0],"%.1f",1+n/10.0)}
+            val bar=SeekBar(this).apply{
+                max=40
+                contentDescription=name
+                progress=(values[j]*10).roundToInt()-10
+                show(progress)
+                setOnSeekBarChangeListener(object:SeekBar.OnSeekBarChangeListener{
+                    override fun onProgressChanged(view:SeekBar,n:Int,user:Boolean){show(n)}
+                    override fun onStartTrackingTouch(view:SeekBar){}
+                    override fun onStopTrackingTouch(view:SeekBar){}
+                })
+            }
+            caption to bar
+        }
+        for(j in listOf(1,2,3,0)){
+            box.addView(bars[j].first)
+            box.addView(bars[j].second,-1,dp(48))
+        }
+        box.addView(button(getString(R.string.weight_reset)){
+            val defaults=Router.defaults(i)
+            bars.forEachIndexed{j,p->p.second.progress=(10*defaults[j]).roundToInt()-10}
+        },-1,-2)
+        AlertDialog.Builder(this).setTitle(modes[i]).setView(ScrollView(this).apply{addView(box)})
+            .setPositiveButton(android.R.string.ok){_,_->bars.forEachIndexed{j,p->values[j]=1+p.second.progress/10.0}}
+            .setNegativeButton(R.string.main_cancel,null).show().window?.setBackgroundDrawable(shape(pageColor,22,false))
+    }
     private fun routeOptions(){
+        val edited=Array(3){loadWeights(it)}
         var selected=mode
         var covering=surface
         val box=col().apply{setPadding(dp(18),dp(10),dp(18),dp(12))}
@@ -625,9 +820,16 @@ class Main:GeoActivity(){
         box.addView(allow,-1,-2)
         box.addView(surfaceLabel)
         box.addView(pick,-1,-2)
+        box.addView(button(getString(R.string.weights)){editWeights(selected,edited[selected])}.also{style(it,true)},
+            LinearLayout.LayoutParams(-1,-2).apply{topMargin=dp(12)})
         update()
         AlertDialog.Builder(this).setTitle(R.string.route_options).setView(ScrollView(this).apply{addView(box)})
-            .setPositiveButton(R.string.main_apply){_,_->mode=selected;stairs=allow.isChecked;surface=covering;refresh()}
+            .setPositiveButton(R.string.main_apply){_,_->
+                val editor=prefs.edit()
+                edited.forEachIndexed{i,row->row.forEachIndexed{j,w->editor.putInt("weight.$i.$j",(w*10).roundToInt())}}
+                editor.apply()
+                mode=selected;stairs=allow.isChecked;surface=covering;refresh()
+            }
             .setNegativeButton(R.string.main_cancel,null).show().window?.setBackgroundDrawable(shape(pageColor,22,false))
     }
     private fun appData(){

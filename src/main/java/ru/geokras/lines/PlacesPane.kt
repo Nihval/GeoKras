@@ -121,7 +121,7 @@ internal class PlacesPane(
                 if(rows.isNotEmpty()){
                     val removed=favorites-rows.map{it.id}.toSet()
                     if(removed.isNotEmpty()){
-                        profile.edit().putStringSet("favorites",favorites-removed).apply()
+                        accountId?.let{profile.edit().putStringSet("saved.$it",favorites-removed).apply()}
                         if(onlySaved)Toast.makeText(this,R.string.missing_place,Toast.LENGTH_LONG).show()
                     }
                 }
@@ -206,7 +206,7 @@ internal class PlacesPane(
             addView(photo,-1,-1)
             addView(host.iconButton(R.drawable.g_back,R.string.main_back){dialog.dismiss()},FrameLayout.LayoutParams(dp(48),dp(48)).apply{setMargins(dp(16),dp(14),0,0)})
             bell=host.iconButton(R.drawable.g_bell,R.string.remind){remind(p.id)}
-            addView(bell,FrameLayout.LayoutParams(dp(48),dp(48),Gravity.END).apply{setMargins(0,dp(14),dp(76),0)})
+            addView(bell,FrameLayout.LayoutParams(dp(48),dp(48),Gravity.END).apply{setMargins(0,dp(14),dp(if(accountId==null)16 else 76),0)})
             updateBell(p.id)
             val heart=action(""){}
             bindFavorite(heart,p)
@@ -267,6 +267,12 @@ internal class PlacesPane(
     }
     private var detailDialog:android.app.Dialog?=null
     private fun bindFavorite(view:TextView,p:Place){
+        if(accountId==null){
+            view.visibility=View.GONE
+            view.setOnClickListener(null)
+            return
+        }
+        view.visibility=View.VISIBLE
         val liked=p.id in favorites
         view.contentDescription=getString(if(liked)R.string.favorite_remove else R.string.favorite_add)
         view.setPadding(0,0,0,0)

@@ -10,11 +10,6 @@ import android.widget.Toast
 import java.util.*
 
 internal val Context.profile get()=getSharedPreferences("profile",Context.MODE_PRIVATE)
-internal val Context.favorites get()=profile.getStringSet("favorites",emptySet()).orEmpty().toSet()
-internal fun Context.toggleFavorite(id:String){
-    val saved=favorites
-    profile.edit().putStringSet("favorites",if(id in saved)saved-id else saved+id).apply()
-}
 
 internal class Visits(private val c:Context){
     private val store=c.getSharedPreferences("visits",Context.MODE_PRIVATE)

@@ -20,6 +20,10 @@ class MapPane(ctx:Context,val changed:()->Unit):View(ctx) {
     private var traceH=0
     var line=listOf<Pt>()
         set(value){field=value;traceCenter=null}
+    var guiding=false
+    var follow=false
+    var passed=0
+        set(value){field=value;invalidate()}
     var manualMove:()->Unit={}
     var attractions=listOf<Place>()
         set(value){field=value;invalidate()}
@@ -63,7 +67,7 @@ class MapPane(ctx:Context,val changed:()->Unit):View(ctx) {
     fun position(p:Position?,recenter:Boolean){
         if(fix==p&&!recenter)return
         fix=p
-        if(recenter&&p!=null){
+        if((recenter||guiding&&follow)&&p!=null){
             center=Pt(p.lat,p.lon)
             val metres=40075016.7*cos(Math.toRadians(p.lat)).coerceAtLeast(.01)
             val span=max(350.0,p.accuracy*3.0)
@@ -179,6 +183,17 @@ class MapPane(ctx:Context,val changed:()->Unit):View(ctx) {
         ink.strokeWidth=8*dp;ink.color=context.getColor(R.color.surface);c.drawPath(path,ink)
         ink.strokeWidth=5*dp;ink.color=context.getColor(R.color.accent);c.drawPath(path,ink)
         ink.style=Paint.Style.FILL
+        if(guiding && passed in 1 until line.size){
+            val done=Path()
+            for(i in 0..passed){
+                val q=screen(line[i])
+                if(i==0)done.moveTo(q.x,q.y) else done.lineTo(q.x,q.y)
+            }
+            ink.style=Paint.Style.STROKE
+            ink.strokeWidth=5*dp;ink.color=context.getColor(R.color.muted)
+            c.drawPath(done,ink)
+            ink.style=Paint.Style.FILL
+        }
         if(!scheme)landmarks(c)
         if(!scheme)fix?.let {drawFix(c,it)}
         (if(scheme)nodes else points).forEachIndexed { i,p->
@@ -220,7 +235,7 @@ class MapPane(ctx:Context,val changed:()->Unit):View(ctx) {
         when(e.actionMasked){
             MotionEvent.ACTION_DOWN->{
                 manualMove();px=a;py=b;moved=false;multi=false
-                drag=(if(scheme)nodes else points).indexOfLast { val q=screen(it);hypot(q.x-a,q.y-b)<23*dp }
+                drag=if(guiding)-1 else (if(scheme)nodes else points).indexOfLast { val q=screen(it);hypot(q.x-a,q.y-b)<23*dp }
             }
             MotionEvent.ACTION_POINTER_DOWN->multi=true
             MotionEvent.ACTION_MOVE->if(!multi&&!scheme&&(moved||hypot(px-a,py-b)>6*dp)){
@@ -230,7 +245,7 @@ class MapPane(ctx:Context,val changed:()->Unit):View(ctx) {
                 px=a;py=b;invalidate()
             }
             MotionEvent.ACTION_UP->{
-                if(!multi&&!moved){
+                if(!guiding&&!multi&&!moved){
                     if(scheme&&drag>=0&&points.lastOrNull()!=nodes[drag])points.add(nodes[drag])
                     if(!scheme){
                         onStartTap?.let{it(at(a,b));return true}

@@ -14,7 +14,7 @@ class Regression: Instrumentation(){
     override fun onStart(){
         val result=runCatching{verify()}
         finish(if(result.isSuccess)0 else 1,Bundle().apply{
-            putString("stream",result.exceptionOrNull()?.stackTraceToString()?:"PASS: timeout, offline cache, invalid data, missing EN, disconnected path, stairs, 500 places")
+            putString("stream",result.exceptionOrNull()?.stackTraceToString()?:"PASS: route weights x3, guidance, guest isolation, timeout, offline cache, invalid data, missing EN, disconnected path, stairs, 500 places")
         })
     }
     private fun verify(){
@@ -51,6 +51,37 @@ class Regression: Instrumentation(){
             check(route.getDouble("steps")==0.0 && route.getDouble("gap") in 17.0..19.0)
         }
         check(runCatching{router.route(points("arch","arch"),1,true,1)}.isFailure)
+        // Direct asphalt edge versus a slightly longer two-edge gravel path.
+        val graph=intArrayOf(3,560000000,929000000,560000000,929020000,560003000,929010000,
+            0,1,1, 0,2,3, 2,1,3, 1,0,1, 2,0,3, 1,2,3)
+        val raw=java.nio.ByteBuffer.allocate(graph.size*4).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+        graph.forEach{raw.putInt(it)}
+        val testRouter=Router(c,raw.array())
+        val endpoints=JSONArray("[[56,92.9],[56,92.902]]")
+        for(i in 0..2){
+            val standard=testRouter.route(endpoints,i,true,0)
+            check(standard.getJSONArray("path").length()==2)
+            val custom=Router.defaults(i).apply{this[1]=5.0}
+            val changed=testRouter.route(endpoints,i,true,0,weights=custom)
+            check(changed.getJSONArray("path").length()==3)
+            check(changed.getDouble("d")==changed.getDouble("time"))
+            check(testRouter.route(endpoints,i,true,0).getDouble("d")==standard.getDouble("d"))
+        }
+        val walk=Walk(listOf(Pt(56.0,92.9),Pt(56.0,92.902),Pt(56.001,92.902)),doubleArrayOf(0.0,124.4,235.6))
+        fun move(y:Double,x:Double,t:Long)=walk.update(Position(y,x,5f,t))
+        val start=move(56.0,92.9,1000)
+        check(start.turn == -1 && start.until in 123.0..125.0)
+        check(move(56.001,92.9,2000).deviation>80)
+        check(move(56.0,92.901,55000).remaining<start.remaining)
+        check(!walk.arrived)
+        move(56.001,92.902,185000)
+        check(walk.arrived)
+        val previous=c.profile.getString("active.account",null)
+        c.profile.edit().remove("active.account").apply()
+        try{
+            c.toggleFavorite("arch")
+            check(c.favorites.isEmpty())
+        }finally{c.profile.edit().putString("active.account",previous).apply()}
         val many=List(500){before[it%20].copy(id="id-"+it)}
         check(many.matching("Paraskeva",null).size==25)
         val calls=CountDownLatch(1)

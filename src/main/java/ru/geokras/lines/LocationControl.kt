@@ -13,6 +13,7 @@ import android.provider.Settings
 import android.widget.*
 
 class LocationControl(private val host:Activity,private val map:MapPane,private val label:TextView):LocationListener {
+    var onSignalLost:(()->Unit)?=null
     var onFix:((Position)->Unit)?=null
     private val service=host.getSystemService(LocationManager::class.java)
     private val handler=Handler(Looper.getMainLooper())
@@ -75,6 +76,7 @@ class LocationControl(private val host:Activity,private val map:MapPane,private 
         subscribed=false
         state.clear()
         map.position(null,false)
+        onSignalLost?.invoke()
         label.visibility=TextView.GONE
     }
     @SuppressLint("MissingPermission")
@@ -116,7 +118,7 @@ class LocationControl(private val host:Activity,private val map:MapPane,private 
         val p=state.current
         if(state.pending&&time-started>=25_000)state.cancelCenter()
         map.position(p,state.takeCenter())
-        if(p!=null&&p.accuracy<=100f)onFix?.invoke(p)
+        if(p!=null&&p.accuracy<=100f)onFix?.invoke(p) else onSignalLost?.invoke()
         label.visibility=TextView.VISIBLE
         label.text=when{
             p!=null -> (if(has(ACCESS_FINE_LOCATION))host.getString(R.string.locationcontrol_location) else host.getString(R.string.locationcontrol_approximate))+" ±"+kotlin.math.ceil(p.accuracy.toDouble()).toInt()+host.getString(R.string.locationcontrol_m)
